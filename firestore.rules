@@ -5,32 +5,58 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    function owns() { return request.resource.data.by == me(); }
+    function userSet(o) { return get(/databases/$(database)/documents/users/$(o)).data.get('set', {}); }
+    // Lecteur accepté par un compte privé (la liste « ok » est publique, comme une liste d'abonnés).
+    function approved(o) { return me() in userSet(o).get('ok', []); }
+    function canSee(o) { return o == me() || !userSet(o).get('priv', false) || approved(o); }
+    // Blocage : la liste est privée (prefs/{uid}), mais les règles peuvent la consulter.
+    function blockedBy(o) {
+      return exists(/databases/$(database)/documents/prefs/$(o))
+        && me() in get(/databases/$(database)/documents/prefs/$(o)).data.get('v', {}).get('bl', []);
+    }
+    function postBy(p) { return get(/databases/$(database)/documents/posts/$(p)).data.by; }
+    function workBy(w) { return get(/databases/$(database)/documents/works/$(w)).data.by; }
+    function postExists(p) { return exists(/databases/$(database)/documents/posts/$(p)); }
+    function workExists(w) { return exists(/databases/$(database)/documents/works/$(w)); }
 
-    // Profils publics (nom, @, bio, photo) : lisibles pour vérifier qu'un @ est libre à l'inscription.
-    // L'adresse e-mail n'est jamais stockée ici (elle reste dans Firebase Auth).
+    // Profils publics : nom, @, présentation, photo, compte privé ou non. Jamais l'e-mail ni la liste de blocage.
     match /users/{uid} {
       allow read: if true;
       allow create, update: if signed() && me() == uid && request.resource.data.id == uid
-                            && request.resource.data.user is string && request.resource.data.user.size() <= 30;
+                            && request.resource.data.user is string && request.resource.data.user.size() <= 30
+                            && !request.resource.data.get('set', {}).keys().hasAny(['bl', 'nt', 'pause']);
       allow delete: if signed() && me() == uid;
     }
+    // Réglages privés : plumes bloquées, notifications. Lisibles par leur seul propriétaire.
+    match /prefs/{uid} { allow read, write: if signed() && me() == uid; }
 
-    // Œuvres et publications : lisibles par les membres, modifiables par leur auteur seulement.
+    // Œuvres et publications : lisibles si le compte est public (vis), ou si l'on est accepté par le compte privé.
     match /works/{id} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.by == me();
-      allow update, delete: if signed() && resource.data.by == me();
+      allow read: if signed() && (resource.data.by == me() || resource.data.get('vis', false) == true || approved(resource.data.by));
+      allow create: if signed() && owns() && request.resource.data.vis == !userSet(me()).get('priv', false);
+      allow update: if signed() && resource.data.by == me() && owns();
+      allow delete: if signed() && resource.data.by == me();
     }
     match /posts/{id} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.by == me();
-      allow update, delete: if signed() && resource.data.by == me();
+      allow read: if signed() && (resource.data.by == me() || resource.data.get('vis', false) == true || approved(resource.data.by));
+      allow create: if signed() && owns() && request.resource.data.vis == !userSet(me()).get('priv', false);
+      allow update: if signed() && resource.data.by == me() && owns();
+      allow delete: if signed() && resource.data.by == me();
+    }
+    // Bibliothèques personnelles : publiques (et compte visible) ou privées.
+    match /biblios/{id} {
+      allow read: if signed() && (resource.data.by == me()
+                  || (resource.data.pub == true && (resource.data.get('vis', false) == true || approved(resource.data.by))));
+      allow create: if signed() && owns();
+      allow update: if signed() && resource.data.by == me() && owns();
+      allow delete: if signed() && resource.data.by == me();
     }
 
     // Cercles : le créateur gère tout, les autres membres ne peuvent changer que la liste des membres.
     match /clubs/{id} {
       allow read: if signed();
-      allow create: if signed() && request.resource.data.by == me();
+      allow create: if signed() && owns();
       allow update: if signed() && (resource.data.by == me()
                     || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']));
       allow delete: if signed() && resource.data.by == me();
@@ -39,8 +65,9 @@ service cloud.firestore {
     // Courrier (notifications) : visible par l'expéditeur et le destinataire.
     match /notifs/{id} {
       allow read: if signed() && (resource.data.to == me() || resource.data.from == me());
-      allow create: if signed() && request.resource.data.from == me();
-      allow update: if signed() && resource.data.to == me();
+      allow create: if signed() && request.resource.data.from == me() && !blockedBy(request.resource.data.to);
+      allow update: if signed() && resource.data.to == me()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'done']);
       allow delete: if signed() && (resource.data.to == me() || resource.data.from == me());
     }
 
@@ -50,30 +77,52 @@ service cloud.firestore {
     match /saves/{uid}   { allow read, write: if signed() && me() == uid; }
     match /pos/{uid}     { allow read, write: if signed() && me() == uid; }
 
-    // Échanges partagés : coups de cœur, commentaires et notes dans la marge.
-    match /likes/{pid}    { allow read, write: if signed(); }
-    match /comments/{pid} { allow read, write: if signed(); }
-    match /notes/{key}    { allow read, write: if signed(); }
+    // Coups de cœur : un document par publication ; chacun ne peut ajouter ou retirer que lui-même.
+    match /likes/{pid} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.keys().hasOnly(['v']) && request.resource.data.v == [me()];
+      allow update: if signed() && request.resource.data.keys().hasOnly(['v'])
+        && ((request.resource.data.v.toSet().difference(resource.data.v.toSet()) == [me()].toSet()
+             && resource.data.v.toSet().difference(request.resource.data.v.toSet()).size() == 0)
+         || (resource.data.v.toSet().difference(request.resource.data.v.toSet()) == [me()].toSet()
+             && request.resource.data.v.toSet().difference(resource.data.v.toSet()).size() == 0));
+      allow delete: if signed() && (!postExists(pid) || postBy(pid) == me());
+    }
 
-    // Bibliothèques personnelles : publiques ou privées.
-    match /biblios/{id} {
-      allow read: if signed() && (resource.data.pub == true || resource.data.by == me());
-      allow create: if signed() && request.resource.data.by == me();
-      allow update, delete: if signed() && resource.data.by == me();
+    // Commentaires : un document par commentaire, supprimable par son auteur ou par l'auteur de la publication.
+    match /comments/{id} {
+      allow read: if signed();
+      allow create: if signed() && owns() && request.resource.data.id == id
+                    && request.resource.data.t is string && request.resource.data.t.size() <= 500
+                    && postExists(request.resource.data.p)
+                    && !blockedBy(postBy(request.resource.data.p)) && canSee(postBy(request.resource.data.p));
+      allow delete: if signed() && (resource.data.by == me() || !postExists(resource.data.p) || postBy(resource.data.p) == me());
+    }
+
+    // Notes dans la marge : un document par note ou réponse, chargé œuvre par œuvre.
+    match /notes/{id} {
+      allow read: if signed() && (!workExists(resource.data.w) || canSee(workBy(resource.data.w)));
+      allow create: if signed() && owns() && request.resource.data.id == id
+                    && request.resource.data.t is string && request.resource.data.t.size() <= 600
+                    && workExists(request.resource.data.w)
+                    && !blockedBy(workBy(request.resource.data.w)) && canSee(workBy(request.resource.data.w));
+      allow delete: if signed() && (resource.data.by == me() || !workExists(resource.data.w) || workBy(resource.data.w) == me());
     }
 
     // Messages : une discussion par paire de membres, visible seulement par ses deux participants.
     match /convs/{id} {
       allow read, delete: if signed() && me() in resource.data.m;
       allow create: if signed() && request.resource.data.m is list && request.resource.data.m.size() == 2
-                    && me() in request.resource.data.m && id == request.resource.data.m[0] + '_' + request.resource.data.m[1];
-      allow update: if signed() && me() in resource.data.m && request.resource.data.m == resource.data.m;
+                    && me() in request.resource.data.m && id == request.resource.data.m[0] + '_' + request.resource.data.m[1]
+                    && !blockedBy(request.resource.data.m[0]) && !blockedBy(request.resource.data.m[1]);
+      allow update: if signed() && me() in resource.data.m && request.resource.data.m == resource.data.m
+                    && !blockedBy(resource.data.m[0]) && !blockedBy(resource.data.m[1]);
     }
 
     // Images (cases de BD, photos de profil), réduites en JPEG par l'application.
     match /imgs/{id} {
       allow read: if signed();
-      allow create: if signed() && request.resource.data.by == me() && request.resource.data.d.size() < 1000000;
+      allow create: if signed() && owns() && request.resource.data.d.size() < 1000000;
       allow delete: if signed() && resource.data.by == me();
     }
   }

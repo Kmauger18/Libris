@@ -39,25 +39,75 @@ function commit(f){f();if(!save()){DB=load();rerender();return false}return true
 /* ============ Firebase (facultatif : voir js/firebase-config.js) ============ */
 const FBC=window.LIBRIS_FIREBASE||null,FBV='10.12.2',FBU=m=>`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`;
 let F=null,READY=!FBC,PENDING=null;
-const COLS={users:'u',works:'a',posts:'a',clubs:'a',notifs:'a',convs:'a',biblios:'a',follows:'m',likes:'m',saves:'m',comments:'m',notes:'m',shelf:'m',pos:'m'};
-const SNAP={};for(const n in COLS)SNAP[n]=new Map();
+/* Correspondance mémoire <-> Firestore.
+   'u' profils, 'a' documents avec id, 'm' un document par clé ({v:...}),
+   'f' un document par élément (commentaires, notes), 'p' réglages privés (prefs/{uid}). */
+const COLS={users:'u',prefs:'p',works:'a',posts:'a',clubs:'a',notifs:'a',convs:'a',biblios:'a',follows:'m',likes:'m',saves:'m',shelf:'m',pos:'m',comments:'f',notes:'f'};
+const PRIV=['bl','nt','pause'];
+const SNAP={},FLAT={comments:{},notes:{}},HOLD={};for(const n in COLS)SNAP[n]=new Map();
+let PRV={};
 const stab=o=>Array.isArray(o)?'['+o.map(stab).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}':JSON.stringify(o??null);
-const docsOf=n=>{const c=DB[n],o={};if(COLS[n]==='a')c.forEach(x=>{if(x&&x.id)o[x.id]=x});else for(const k in c)o[k]=COLS[n]==='u'?c[k]:{v:c[k]};return o};
-const OWN=['users','follows','shelf','saves','pos'];
-const can=(n,id,d)=>{if(OWN.includes(n))return id===ME;if(!d)return true;if(n==='works'||n==='posts'||n==='biblios')return d.by===ME;if(n==='notifs')return d.from===ME||d.to===ME;return true};
+const visFlag=()=>!(meU()?.set?.priv);
+function docsOf(n){const c=DB[n],o={},t=COLS[n];
+  if(t==='u'){for(const k in c){const u={...c[k]};if(u.set){u.set={...u.set};PRIV.forEach(p=>delete u.set[p])}o[k]=u}}
+  else if(t==='p'){const s=meU()?.set||{},v={};PRIV.forEach(p=>{if(s[p]!==undefined)v[p]=s[p]});if(ME)o[ME]={v}}
+  else if(t==='a')c.forEach(x=>{if(x&&x.id)o[x.id]=(x.by===ME&&['works','posts','biblios'].includes(n))?{...x,vis:visFlag()}:x});
+  else if(n==='comments'){for(const p in c)(c[p]||[]).forEach(x=>{if(x&&x.id)o[x.id]={id:x.id,p,by:x.by,t:x.t,d:x.d}})}
+  else if(n==='notes'){for(const k in c){const w=k.split(':')[0];(c[k]||[]).forEach(x=>{if(!x||!x.id)return;o[x.id]={id:x.id,k,w,by:x.by,t:x.t,d:x.d};(x.r||[]).forEach(r=>{if(r&&r.id)o[r.id]={id:r.id,k,w,by:r.by,t:r.t,d:r.d,par:x.id}})})}}
+  else for(const k in c)o[k]={v:c[k]};
+  return o}
+const OWN=['users','prefs','follows','shelf','saves','pos'];
+const can=(n,id,d)=>{if(OWN.includes(n))return id===ME;if(!d)return true;if(n==='works'||n==='posts'||n==='biblios')return d.by===ME;if(n==='notifs')return d.from===ME||d.to===ME;
+  if(n==='comments')return d.by===ME||pst(d.p)?.by===ME||!pst(d.p);if(n==='notes')return d.by===ME||wk(d.w)?.by===ME||!wk(d.w);if(n==='likes')return true;return true};
 const fbErr=e=>{console.warn(e);toast(fbMsg(e))};
-function fbMsg(e){const c=e&&e.code||'';return({'auth/email-already-in-use':'Une carte existe déjà avec cette adresse e-mail.','auth/invalid-email':'Saisissez une adresse e-mail valide.','auth/weak-password':'Le mot de passe doit contenir au moins 6 caractères.','auth/invalid-credential':'Adresse e-mail ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucune carte ne correspond à cette adresse e-mail.','auth/too-many-requests':'Trop de tentatives. Réessayez dans quelques minutes.','auth/network-request-failed':'Connexion impossible. Vérifiez votre réseau.','auth/operation-not-allowed':'La connexion par e-mail n’est pas activée dans la console Firebase.','auth/requires-recent-login':'Par sécurité, reconnectez-vous puis réessayez.','permission-denied':'Action refusée par les règles Firebase.','unavailable':'Serveur injoignable, nouvelle tentative en cours…'})[c]||('Erreur : '+(c||e&&e.message||e))}
+function fbMsg(e){const c=e&&e.code||'';return({'auth/email-already-in-use':'Une carte existe déjà avec cette adresse e-mail.','auth/invalid-email':'Saisissez une adresse e-mail valide.','auth/weak-password':'Le mot de passe doit contenir au moins 6 caractères.','auth/invalid-credential':'Adresse e-mail ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucune carte ne correspond à cette adresse e-mail.','auth/too-many-requests':'Trop de tentatives. Réessayez dans quelques minutes.','auth/network-request-failed':'Connexion impossible. Vérifiez votre réseau.','auth/operation-not-allowed':'La connexion par e-mail n’est pas activée dans la console Firebase.','auth/requires-recent-login':'Par sécurité, reconnectez-vous puis réessayez.','permission-denied':'Action refusée par les règles Firebase.','unavailable':'Serveur injoignable, nouvelle tentative en cours…','resource-exhausted':'Quota quotidien Firebase atteint : réessayez demain.'})[c]||('Erreur : '+(c||e&&e.message||e))}
 function pushAll(){for(const n in COLS){if(n==='convs')continue;const DD=docsOf(n),sn=SNAP[n];
-  for(const id in DD){const j=stab(DD[id]);if(sn.get(id)!==j&&can(n,id,DD[id])){sn.set(id,j);F.setDoc(F.doc(F.db,n,id),JSON.parse(JSON.stringify(DD[id]))).catch(fbErr)}}
-  for(const id of [...sn.keys()])if(!(id in DD)){const old=JSON.parse(sn.get(id));if(!can(n,id,COLS[n]==='a'?old:null))continue;sn.delete(id);F.deleteDoc(F.doc(F.db,n,id)).catch(fbErr)}}}
-function applyDoc(n,id,d){if(d==null){if(COLS[n]==='a')DB[n]=DB[n].filter(x=>x.id!==id);else delete DB[n][id];SNAP[n].delete(id);return}SNAP[n].set(id,stab(d));const keep=(o,v)=>{for(const k of Object.keys(o))delete o[k];return Object.assign(o,v)};if(COLS[n]==='a'){const i=DB[n].findIndex(x=>x.id===id);if(i>=0)keep(DB[n][i],d);else DB[n].push(d)}else if(COLS[n]==='u'&&DB[n][id])keep(DB[n][id],d);else DB[n][id]=COLS[n]==='u'?d:d.v}
-const UNS=[];const unsub=()=>UNS.splice(0).forEach(f=>f());
-function listen(){const Q=(n,...w)=>F.query(F.collection(F.db,n),...w);return Promise.all(Object.keys(COLS).flatMap(n=>{
-  const refs=n==='biblios'?[[Q(n,F.where('pub','==',true)),'pub'],[Q(n,F.where('by','==',ME)),'mine']]:[[n==='convs'?Q(n,F.where('m','array-contains',ME)):n==='notifs'?Q(n,F.where('to','==',ME)):(n==='pos'||n==='saves')?F.doc(F.db,n,ME):F.collection(F.db,n),'']];
-  return refs.map(([ref,tag])=>new Promise(res=>{let first=true;
-  const cb=s=>{if(s.docChanges)s.docChanges().forEach(ch=>{if(ch.type==='removed'&&tag==='pub'&&ch.doc.data()?.by===ME)return;applyDoc(n,ch.doc.id,ch.type==='removed'?null:ch.doc.data())});else applyDoc(n,s.id,s.exists()?s.data():null);if(first){first=false;res()}else if(!s.metadata.hasPendingWrites)remoteChanged()};
-  const er=e=>{fbErr(e);if(first){first=false;res()}};
-  UNS.push(F.onSnapshot(ref,cb,er))}))}))}
+  for(const id in DD){const j=stab(DD[id]);if(sn.get(id)===j||!can(n,id,DD[id]))continue;const prev=sn.get(id);sn.set(id,j);const ref=F.doc(F.db,n,id);
+    if(n==='likes'){const was=prev?(JSON.parse(prev).v||[]).includes(ME):false,now=(DD[id].v||[]).includes(ME);if(was===now)continue;
+      (now?F.setDoc(ref,{v:F.arrayUnion(ME)},{merge:true}):F.updateDoc(ref,{v:F.arrayRemove(ME)})).catch(fbErr);continue}
+    if((n==='comments'||n==='notes')&&prev)continue;
+    F.setDoc(ref,JSON.parse(JSON.stringify(DD[id]))).catch(n==='notifs'?(e=>console.warn('notif',e.code)):fbErr)}
+  for(const id of [...sn.keys()])if(!(id in DD)){const old=JSON.parse(sn.get(id));if(!can(n,id,['a','f'].includes(COLS[n])?old:null))continue;sn.delete(id);F.deleteDoc(F.doc(F.db,n,id)).catch(fbErr)}}}
+const keepObj=(o,v)=>{for(const k of Object.keys(o))delete o[k];return Object.assign(o,v)};
+function rebuild(n){const L=Object.values(FLAT[n]).filter(x=>x&&x.id&&(n==='comments'?x.p:x.k)).sort((a,b)=>a.d-b.d);
+  if(n==='comments'){const C={};L.forEach(x=>(C[x.p]=C[x.p]||[]).push({id:x.id,by:x.by,t:x.t,d:x.d}));DB.comments=C;return}
+  const N={},byId={};L.filter(x=>!x.par).forEach(x=>{const o={id:x.id,by:x.by,t:x.t,d:x.d,r:[]};byId[x.id]=o;(N[x.k]=N[x.k]||[]).push(o)});
+  L.filter(x=>x.par&&byId[x.par]).forEach(x=>byId[x.par].r.push({id:x.id,by:x.by,t:x.t,d:x.d}));DB.notes=N}
+function applyDoc(n,id,d){const t=COLS[n];
+  if(t==='f'){if(d==null){delete FLAT[n][id];SNAP[n].delete(id)}else{FLAT[n][id]=d;SNAP[n].set(id,stab(d))}rebuild(n);return}
+  if(t==='p'){PRV=d?.v||{};SNAP[n][d?'set':'delete'](id,d?stab(d):0);const u=meU();if(u){u.set=u.set||{};PRIV.forEach(p=>delete u.set[p]);Object.assign(u.set,PRV)}return}
+  if(d==null){if(t==='a')DB[n]=DB[n].filter(x=>x.id!==id);else delete DB[n][id];SNAP[n].delete(id);return}
+  SNAP[n].set(id,stab(d));
+  if(t==='a'){const i=DB[n].findIndex(x=>x.id===id);if(i>=0)keepObj(DB[n][i],d);else DB[n].push(d)}
+  else if(t==='u'){if(DB[n][id])keepObj(DB[n][id],d);else DB[n][id]=d;if(id===ME){const u=DB[n][id];u.set=u.set||{};Object.assign(u.set,PRV)}}
+  else DB[n][id]=d.v}
+/* Un document peut arriver par plusieurs requêtes : on ne le retire que quand plus aucune ne le contient. */
+function hold(n,id,tag,d){const H=HOLD[n]||(HOLD[n]=new Map());let s=H.get(id);
+  if(d){if(!s)H.set(id,s=new Set());s.add(tag);applyDoc(n,id,d)}else{if(s){s.delete(tag);if(s.size)return;H.delete(id)}applyDoc(n,id,null)}}
+const UNS=[],SUBS=new Map();
+const unsub=()=>{UNS.splice(0).forEach(f=>f());SUBS.forEach(f=>f());SUBS.clear();for(const n in HOLD)delete HOLD[n];FLAT.comments={};FLAT.notes={};PRV={}};
+function sub(key,n,ref){if(SUBS.has(key))return Promise.resolve();return new Promise(res=>{let first=true;
+  const cb=s=>{if(s.docChanges)s.docChanges().forEach(ch=>hold(n,ch.doc.id,key,ch.type==='removed'?null:ch.doc.data()));else hold(n,s.id,key,s.exists()?s.data():null);
+    if(first){first=false;res()}else if(!s.metadata.hasPendingWrites){if(n==='users')syncPriv();remoteChanged()}};
+  const er=e=>{if(e.code!=='permission-denied')fbErr(e);else console.warn(key,e);if(first){first=false;res()}};
+  SUBS.set(key,F.onSnapshot(ref,cb,er))})}
+function unsubKey(key,n){const f=SUBS.get(key);if(!f)return;f();SUBS.delete(key);const H=HOLD[n];if(H)[...H.entries()].forEach(([id,s])=>{if(s.has(key))hold(n,id,key,null)})}
+const Q=(n,...w)=>F.query(F.collection(F.db,n),...w);
+/* Comptes privés : leurs œuvres ne sont chargées que si l'on fait partie de leurs lecteurs acceptés. */
+function syncPriv(){if(!F||!ME)return;const want=new Set(Object.values(DB.users).filter(u=>u.id!==ME&&u.set?.priv&&(u.set.ok||[]).includes(ME)).map(u=>u.id));
+  want.forEach(a=>{if(SUBS.has('pw:'+a))return;Promise.all([sub('pw:'+a,'works',Q('works',F.where('by','==',a))),sub('pp:'+a,'posts',Q('posts',F.where('by','==',a))),sub('pb:'+a,'biblios',Q('biblios',F.where('by','==',a),F.where('pub','==',true)))]).then(remoteChanged)});
+  [...SUBS.keys()].filter(k=>/^p[wpb]:/.test(k)&&!want.has(k.slice(3))).forEach(k=>unsubKey(k,{w:'works',p:'posts',b:'biblios'}[k[1]]))}
+/* Les notes dans la marge ne sont chargées que pour les œuvres ouvertes. */
+function needNotes(wid){if(F&&ME&&wid&&!SUBS.has('n:'+wid))sub('n:'+wid,'notes',Q('notes',F.where('w','==',wid))).then(()=>{if(SUBS.has('n:'+wid))remoteChanged()})}
+function listen(){const W=F.where;return Promise.all([
+  sub('users','users',F.collection(F.db,'users')),sub('prefs','prefs',F.doc(F.db,'prefs',ME)),
+  sub('works','works',Q('works',W('vis','==',true))),sub('works:me','works',Q('works',W('by','==',ME))),
+  sub('posts','posts',Q('posts',W('vis','==',true))),sub('posts:me','posts',Q('posts',W('by','==',ME))),
+  sub('biblios','biblios',Q('biblios',W('pub','==',true),W('vis','==',true))),sub('biblios:me','biblios',Q('biblios',W('by','==',ME))),
+  sub('clubs','clubs',F.collection(F.db,'clubs')),sub('notifs','notifs',Q('notifs',W('to','==',ME))),sub('convs','convs',Q('convs',W('m','array-contains',ME))),
+  sub('follows','follows',F.collection(F.db,'follows')),sub('likes','likes',F.collection(F.db,'likes')),sub('shelf','shelf',F.collection(F.db,'shelf')),
+  sub('comments','comments',F.collection(F.db,'comments')),sub('saves','saves',F.doc(F.db,'saves',ME)),sub('pos','pos',F.doc(F.db,'pos',ME))
+]).then(syncPriv)}
 let rrT,rrPend=false;
 function remoteChanged(){clearTimeout(rrT);rrT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches('input,textarea')&&a.closest('#main,#ov')&&a.value){rrPend=true;return}if(ME&&READY&&!$('#app').hidden)rerender()},150)}
 document.addEventListener('focusout',()=>{if(rrPend){rrPend=false;setTimeout(remoteChanged,60)}});
@@ -70,7 +120,7 @@ const dropImgs=L=>{if(F)L.filter(r=>r&&String(r).startsWith('img:')).forEach(r=>
 async function fbBoot(){
   $('#auth').hidden=false;$('#auth').innerHTML=`<div class="boot">${brand(1)}<span class="mono">Ouverture de la bibliothèque…</span></div>`;
   try{const [ap,au,fs]=await Promise.all([import(FBU('app')),import(FBU('auth')),import(FBU('firestore'))]);const app=ap.initializeApp(FBC);
-    F={...au,...fs,auth:au.getAuth(app),db:fs.initializeFirestore(app,{ignoreUndefinedProperties:true})};
+    F={...au,...fs,auth:au.getAuth(app),db:fs.initializeFirestore(app,window.LIBRIS_FIREBASE_EMU?{ignoreUndefinedProperties:true}:{ignoreUndefinedProperties:true,localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})};
     if(window.LIBRIS_FIREBASE_EMU){F.connectAuthEmulator(F.auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(F.db,'127.0.0.1',8080)}}
   catch(e){console.error(e);$('#auth').innerHTML=`<div class="boot">${brand(1)}<p class="mono" style="max-width:420px;text-align:center">Impossible de charger Firebase. Vérifiez votre connexion et le fichier js/firebase-config.js.</p></div>`;return}
   F.onAuthStateChanged(F.auth,async u=>{unsub();DB=blank();for(const n in COLS)SNAP[n].clear();READY=false;lastBase='';
@@ -94,7 +144,8 @@ const pushN=(to,type,o={})=>{const r=U(to);if(!to||to===ME||!r)return;const st=r
 const hid=id=>!!(ME&&id!==ME&&((meU()?.set?.bl||[]).includes(id)||(U(id)?.set?.bl||[]).includes(ME)));
 const canSee=u=>!!u&&(u.id===ME||!u.set?.priv||(u.set.ok||[]).includes(ME));
 const pending=id=>isF(id)&&!canSee(U(id));
-const unread=()=>DB.notifs.filter(n=>n.to===ME&&!n.read&&U(n.from)).length;
+const nOk=n=>{const s=meU()?.set||{};return n.to===ME&&U(n.from)&&!(s.bl||[]).includes(n.from)&&(['req','acc'].includes(n.type)||(!s.pause&&(s.nt||{})[n.type]!==false))};
+const unread=()=>DB.notifs.filter(n=>nOk(n)&&!n.read).length;
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of s)h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return'x'+h.toString(16)}}
 
 /* ============ Éléments communs ============ */
@@ -114,7 +165,7 @@ function fbody(p){const w=wk(p.w);
   if(!w||!w.s[p.sec])return'';const s=w.s[p.sec];
   if(w.kind==='bd')return `<div class="fbd"><div class="top"><div><div class="kick">BD${w.fmt?' · '+esc(w.fmt):''} · Planche ${p.sec+1}</div><h3>${esc(w.t)}</h3>${s.t?`<div class="ch serif" style="font-style:italic;color:var(--ink2)">${esc(s.t)}</div>`:''}</div><a class="go" href="#r/${w.id}/${p.sec}.0">Lire →</a></div><div class="strip">${p.sec===0?`<a class="case cv" href="#w/${w.id}" aria-label="Fiche de l’œuvre">${cover(w)}</a>`:''}${s.b.map((src,i)=>`<a class="case" href="#r/${w.id}/${p.sec}.${i}" aria-label="Case ${i+1}"><span class="n">${i+1}</span><img ${isrc(src)} alt="" loading="lazy"></a>`).join('')}</div></div>`;
   return `<a class="fwork" href="#r/${w.id}/${p.sec}.0"><div class="fcv">${cover(w)}</div><div class="fx"><span class="kick">${esc(w.g)}${w.fmt?' · '+esc(w.fmt):''} · ${secN(w)} ${p.sec+1}</span><h3>${esc(w.t)}</h3>${s.t?`<span class="ch">${esc(s.t)}</span>`:''}<p class="exc">${esc(s.b[0]||'')}</p><span class="go">${p.sec?'Lire la suite':'Commencer la lecture'} →</span></div></a>`}
-const ok=p=>!!(U(p.by)&&!hid(p.by)&&canSee(U(p.by))&&(!p.w||!wk(p.w)||vis(wk(p.w)))&&fbody(p));
+const ok=p=>!!(U(p.by)&&!hid(p.by)&&canSee(U(p.by))&&(!p.w||(wk(p.w)&&vis(wk(p.w))))&&fbody(p));
 const vis=w=>!!(w&&U(w.by)&&!hid(w.by)&&canSee(U(w.by)));
 function pact(p){const L=likes(p.id),lk=L.includes(ME),sv=saves().includes(p.id),w=wk(p.w),C=coms(p.id).length;
   return `<button class="ac ${lk?'on':''}" data-act="like" data-id="${p.id}" aria-pressed="${lk}" aria-label="Coup de cœur">${ic('heart',lk)}<span class="lb">Coup de cœur</span>${L.length?`<b>${L.length}</b>`:''}</button><a class="ac" href="#p/${p.id}" aria-label="Commenter">${ic('comment')}<span class="lb">Commenter</span>${C?`<b>${C}</b>`:''}</a>${w?`<a class="ac" href="#r/${w.id}/${p.sel||(p.sec||0)+'.0'}" aria-label="Lire et annoter">${ic('open')}<span class="lb">Annoter</span></a>`:''}<span class="sp"></span><button class="ac" data-act="share" data-id="${p.id}" aria-label="Copier le lien">${ic('send')}</button><button class="ac ${sv?'on':''}" data-act="save" data-id="${p.id}" aria-pressed="${sv}" aria-label="Garder">${ic('bookmark',sv)}</button>`}
@@ -157,7 +208,7 @@ function renderAuth(mode){$('#app').hidden=true;closeOv();closeSheet();const a=$
       if(commit(()=>{DB.users[id]={id,email,name,user,bio:'',salt,pass,c:Math.floor(Math.random()*AVC.length),av:'',d:Date.now()}}))login(id,true)}};
   $('input',f).focus()}
 function login(id,isNew){ME=id;try{localStorage.setItem(SK,id)}catch(e){}S.base='feed';lastBase='';if(location.hash==='#feed')route();else location.hash='feed';toast(isNew?`Bienvenue, ${meU().name.split(' ')[0]} !`:`Bon retour, ${meU().name.split(' ')[0]}`)}
-function logout(){if(F){F.signOut(F.auth).then(()=>{location.hash='login'});return}ME=null;try{localStorage.removeItem(SK)}catch(e){}lastBase='';location.hash='login'}
+function logout(){if(F){F.signOut(F.auth).then(async()=>{try{await F.terminate(F.db);await F.clearIndexedDbPersistence(F.db)}catch(e){}location.hash='login';location.reload()});return}ME=null;try{localStorage.removeItem(SK)}catch(e){}lastBase='';location.hash='login'}
 
 /* ============ Coque : intercalaires ============ */
 const TABS=[['feed','home','Le fil','var(--red)'],['search','search','Chercher','var(--blue)'],['explore','shelf','Rayons','#B88A3E'],['library','book','Bibliothèque','#5E7A5A'],['clubs','users','Cercles','#6A4A6E'],['messages','plane','Messages','var(--blue)'],['notifs','mail','Courrier','var(--red)']];
@@ -200,19 +251,19 @@ V.u=name=>{const u=byName(name);if(!u)return`<div class="wrap n">${empty('users'
   else if(tab==='saved')body=SV.length?`<div class="mason">${SV.map(mf).join('')}</div>`:empty('bookmark','Rien de gardé','Gardez les publications que vous voulez retrouver. Vous seul·e les voyez.');
   else body=W.length||mine?spines(W,mine):empty('shelf','Étagère vide','Cette plume n’a encore rien publié.');
   return `<div class="wrap"><section class="exl"><div class="exl-in"><div class="exl-orn">EX LIBRIS</div>${av(u,mob()?84:104,1)}<h1>${esc(u.name)}</h1><span class="mono">@${esc(u.user)} · membre depuis ${new Date(u.d).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</span>${u.bio?`<p class="bio">${fmt(u.bio)}</p>`:''}
-  <div class="exl-st"><button data-act="ptab" data-id="${u.id}:shelf"><b>${see?W.length:DB.works.filter(w=>w.by===u.id).length}</b><span>œuvre${W.length>1?'s':''}</span></button><button data-act="list" data-id="followers:${u.id}"><b>${f}</b><span>lecteur${f>1?'s':''}</span></button><button data-act="list" data-id="following:${u.id}"><b>${g}</b><span>suit</span></button><div><b>${notesBy(u.id)}</b><span>notes</span></div></div>
+  <div class="exl-st"><button data-act="ptab" data-id="${u.id}:shelf"><b>${see?W.length:DB.works.filter(w=>w.by===u.id).length}</b><span>œuvre${W.length>1?'s':''}</span></button><button data-act="list" data-id="followers:${u.id}"><b>${f}</b><span>lecteur${f>1?'s':''}</span></button><button data-act="list" data-id="following:${u.id}"><b>${g}</b><span>suit</span></button><button data-act="ptab" data-id="${u.id}:bibs"><b>${see?bibsOf(u.id).length:'·'}</b><span>biblio.</span></button></div>
   <div class="row" style="justify-content:center">${mine?`<a class="btn2 sm" href="#settings">${ic('gear')}Modifier</a><a class="btn sm" href="#create">${ic('pen')}Écrire</a>`:`${fbtn(u.id)}${canDM(u.id)?`<a class="btn2 sm" href="#messages/${cid(ME,u.id)}">${ic('plane')}Message</a>`:''}<button class="ib" data-act="umore" data-id="${u.id}" aria-label="Options">${ic('more')}</button>`}</div></div></section>
   <div class="ptabs" role="tablist">${tabs.map(([k,i,l])=>`<button class="ptab ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="ptab" data-id="${u.id}:${k}" aria-label="${l}">${ic(i)}<span class="lb">${l}</span></button>`).join('')}</div>${body}</div>`};
 
 const nf=()=>`<div class="wrap n">${empty('book','Œuvre introuvable','Elle a peut-être été retirée par son auteur.','<a class="btn" href="#explore">Parcourir les rayons</a>')}</div>`;
-V.w=id=>{const w=wk(id);if(!w||hid(w.by))return nf();if(!vis(w))return `<div class="wrap n">${empty('lock','Œuvre réservée','Son auteur a un compte privé : abonnez-vous pour la lire.',`<a class="btn" href="#u/${U(w.by).user}">Voir l’ex-libris</a>`)}</div>`;const u=U(w.by),mine=w.by===ME,sh=shelf()[w.id],nt=Object.keys(DB.notes).filter(k=>k.startsWith(w.id+':')).reduce((a,k)=>a+cnt(DB.notes[k]),0),rd=Object.values(DB.shelf).filter(s=>s[w.id]).length,P=DB.posts.filter(p=>p.w===w.id&&ok(p)).sort(byD),C=DB.clubs.filter(k=>k.w===w.id),ps=pos()[w.id];
+V.w=id=>{needNotes(id);const w=wk(id);if(!w&&F)return `<div class="wrap n">${empty('lock','Œuvre réservée ou introuvable','Elle a peut-être été retirée, ou son auteur a un compte privé : abonnez-vous pour la lire.',`<a class="btn" href="#feed">Retour au fil</a>`)}</div>`;if(!w||hid(w.by))return nf();if(!vis(w))return `<div class="wrap n">${empty('lock','Œuvre réservée','Son auteur a un compte privé : abonnez-vous pour la lire.',`<a class="btn" href="#u/${U(w.by).user}">Voir l’ex-libris</a>`)}</div>`;const u=U(w.by),mine=w.by===ME,sh=shelf()[w.id],nt=Object.keys(DB.notes).filter(k=>k.startsWith(w.id+':')).reduce((a,k)=>a+cnt(DB.notes[k]),0),rd=Object.values(DB.shelf).filter(s=>s[w.id]).length,P=DB.posts.filter(p=>p.w===w.id&&ok(p)).sort(byD),C=DB.clubs.filter(k=>k.w===w.id),ps=pos()[w.id];
   return `<div class="wrap"><div class="wk">${cf(w)}<div class="meta"><span class="kick">${esc(w.g)}${w.fmt?' · '+esc(w.fmt):''}</span><h1>${esc(w.t)}</h1>${u?`<a href="#u/${u.user}" class="row" style="gap:10px">${av(u,28,1)}<span><b>${esc(w.a)}</b> <span class="mono">@${esc(u.user)}</span></span></a>`:`<b>${esc(w.a)}</b>`}<span class="mono">${pl(w.s.length,secN(w).toLowerCase())} · ${pl(rd,'lecteur')} · ${pl(nt,'note')} · ${long(w.d)}</span>
   ${w.syn?`<p class="syn">${esc(w.syn)}</p>`:''}<div class="row"><a class="btn" href="#r/${w.id}/${ps||0}.0">${ic('open')}${ps!=null?'Reprendre':'Lire'}</a><button class="btn2" data-act="addbib" data-id="${w.id}">+ Bibliothèque</button><div class="seg" role="group" aria-label="Ma pile">${[['lire','À lire'],['cours','En cours'],['lu','Lu']].map(([v,l])=>`<button class="${sh===v?'on':''}" data-act="shelf" data-id="${w.id}:${v}">${l}</button>`).join('')}</div></div>${mine?`<div class="row"><a class="btn2 sm" href="#create/add/${w.id}">+ ${w.kind==='bd'?'Nouvelle planche':'Nouveau chapitre'}</a><button class="btn2 sm" data-act="delwork" data-id="${w.id}">Retirer l’œuvre</button></div>`:''}</div></div>
   <h3 class="h3">Sommaire</h3><div class="toc">${w.s.map((s,i)=>`<a class="li" href="#r/${w.id}/${i}.0"><span class="num">${i+1}</span><div class="ut"><span class="tt">${s.t?esc(s.t):`${secN(w)} ${i+1}`}</span><span class="mono">${w.kind==='bd'?pl(s.b.length,'case'):pl(s.b.length,'paragraphe')}</span></div>${ps===i?'<span class="fk">En cours</span>':''}${ic('next')}</a>`).join('')}</div>
   ${C.length?`<h3 class="h3">Cercles de lecture</h3>${C.map(k=>`<a class="li" href="#clubs"><span class="ut"><span class="tt">${esc(k.n)}</span><span class="mono">${pl(k.members.filter(U).length,'membre')}</span></span>${ic('next')}</a>`).join('')}`:''}
   ${P.length?`<h3 class="h3">Publications</h3><div class="mason">${P.map(mf).join('')}</div>`:''}</div>`};
 
-V.r=(id,a2)=>{const w=wk(id);if(!w||!w.s.length||!vis(w))return nf();const bd=w.kind==='bd',L=w.s;
+V.r=(id,a2)=>{needNotes(id);const w=wk(id);if(!w||!w.s.length||!vis(w))return nf();const bd=w.kind==='bd',L=w.s;
   if(!shelf()[w.id]){commit(()=>{shelf()[w.id]='cours'});toast('Ajouté à « En cours »')}
   if(a2&&/^\d+\.\d+$/.test(a2))S.sel=a2;else if(S.selW!==w.id)S.sel=(pos()[w.id]||0)+'.0';
   let [c,k]=S.sel.split('.').map(Number);if(!(c<L.length)){c=L.length-1;k=0}if(!(k<L[c].b.length))k=0;S.sel=c+'.'+k;S.selW=w.id;
@@ -227,7 +278,7 @@ V.r=(id,a2)=>{const w=wk(id);if(!w||!w.s.length||!vis(w))return nf();const bd=w.
   <aside class="marg" aria-label="Notes dans la marge"><div class="marg-h"><div><b>Dans la marge</b><div class="mono">${lbl} · ${pl(cnt(N),'note')}</div></div>${bd?'':`<button class="lnk xs" data-act="sharep">Partager</button>`}</div><div class="marg-c">${N.map((x,j)=>nbx(x,j)).join('')||`<p class="sec serif" style="text-align:center;margin:18px 0;font-style:italic;font-size:16px">La marge est blanche. ${bd?'Choisissez une case':'Choisissez un paragraphe'}, puis écrivez la première note.</p>`}</div>
   ${rto?`<div class="mono" style="padding:8px 18px 0;display:flex;justify-content:space-between">Réponse à @${esc(rto.user)}<button class="lnk s" data-act="reply" data-id="">Annuler</button></div>`:''}<form class="addc" id="nf">${av(meU(),26)}<input id="ni" placeholder="${rto?`Répondre à @${esc(rto.user)}…`:'Écrire dans la marge…'}" aria-label="Votre note" maxlength="600"><button disabled>Noter</button></form></aside></div>`,
   bind(){$('#nf').onsubmit=e=>{e.preventDefault();const v=$('#ni').value.trim();if(!v)return;const r=S.rep;
-    commit(()=>{const A=DB.notes[key]=DB.notes[key]||[];if(r!=null&&A[r]){A[r].r=A[r].r||[];A[r].r.push({id:uid(),by:ME,t:v,d:Date.now()});pushN(A[r].by,'reply',{w:w.id,sel:S.sel,t:v})}else{A.push({id:uid(),by:ME,t:v,d:Date.now(),r:[]});pushN(w.by,'note',{w:w.id,sel:S.sel,t:v})}});
+    commit(()=>{const A=DB.notes[key]=DB.notes[key]||[],tg=r!=null&&N[r]?A.find(x=>x.id===N[r].id):null;if(tg){tg.r=tg.r||[];tg.r.push({id:uid(),by:ME,t:v,d:Date.now()});pushN(tg.by,'reply',{w:w.id,sel:S.sel,t:v})}else{A.push({id:uid(),by:ME,t:v,d:Date.now(),r:[]});pushN(w.by,'note',{w:w.id,sel:S.sel,t:v})}});
     S.rep=null;rerender();toast(r!=null?'Réponse ajoutée':'Note ajoutée dans la marge')};if(S.rep!=null)$('#ni').focus()}}};
 
 /* ============ Bibliothèques personnelles ============ */
@@ -282,7 +333,7 @@ V.clubs=()=>{const C=DB.clubs.filter(k=>wk(k.w)&&U(k.by)).sort((a,b)=>b.members.
     if(commit(()=>{DB.clubs.unshift({id:uid(),n,w:w.id,next:F.next.value.trim(),q:F.q.value.trim(),by:ME,d:Date.now(),members:[ME]})})){S.cform=false;rerender();toast('Cercle ouvert')}}}}};
 
 const NTX={like:'a eu un coup de cœur pour votre publication.',comment:'a commenté :',follow:'vous lit désormais.',note:'a écrit dans la marge de',reply:'a répondu à votre note :',join:'a rejoint votre cercle',save:'a gardé votre publication.',req:'demande à vous suivre.',acc:'a accepté votre demande : vous pouvez lire ses œuvres.'};
-V.notifs=()=>{const N=DB.notifs.filter(n=>n.to===ME&&U(n.from)&&!hid(n.from)).sort(byD),now=Date.now(),G=[['Aujourd’hui',864e5],['Cette semaine',6048e5],['Ce mois-ci',2592e6],['Plus tôt',Infinity]];let last='';
+V.notifs=()=>{const N=DB.notifs.filter(n=>nOk(n)&&!hid(n.from)).sort(byD),now=Date.now(),G=[['Aujourd’hui',864e5],['Cette semaine',6048e5],['Ce mois-ci',2592e6],['Plus tôt',Infinity]];let last='';
   const html=N.map(n=>{const u=U(n.from),g=G.find(x=>now-n.d<x[1])[0],p=pst(n.p),w=wk(n.w),k=DB.clubs.find(x=>x.id===n.k);let t=NTX[n.type]||'',href=`#u/${u.user}`,right='';
     if(n.type==='comment'||n.type==='reply')t+=` <q>${fmt(n.t)}</q>`;if(n.type==='note')t+=` <i>${esc(w?.t||'')}</i> : <q>${fmt(n.t)}</q>`;if(n.type==='join')t+=` <i>${esc(k?.n||'')}</i>.`;
     if(p&&ok(p)){href='#p/'+p.id;const pw=wk(p.w);right=pw?`<a class="lcv" style="width:34px;height:51px" href="${href}">${cover(pw)}</a>`:''}
