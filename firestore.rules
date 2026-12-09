@@ -55,6 +55,21 @@ service cloud.firestore {
     match /comments/{pid} { allow read, write: if signed(); }
     match /notes/{key}    { allow read, write: if signed(); }
 
+    // Bibliothèques personnelles : publiques ou privées.
+    match /biblios/{id} {
+      allow read: if signed() && (resource.data.pub == true || resource.data.by == me());
+      allow create: if signed() && request.resource.data.by == me();
+      allow update, delete: if signed() && resource.data.by == me();
+    }
+
+    // Messages : une discussion par paire de membres, visible seulement par ses deux participants.
+    match /convs/{id} {
+      allow read, delete: if signed() && me() in resource.data.m;
+      allow create: if signed() && request.resource.data.m is list && request.resource.data.m.size() == 2
+                    && me() in request.resource.data.m && id == request.resource.data.m[0] + '_' + request.resource.data.m[1];
+      allow update: if signed() && me() in resource.data.m && request.resource.data.m == resource.data.m;
+    }
+
     // Images (cases de BD, photos de profil), réduites en JPEG par l'application.
     match /imgs/{id} {
       allow read: if signed();

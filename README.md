@@ -17,6 +17,9 @@ lecteur pour la connexion ; thèmes « papier » et « nuit d’encre ».
 - **Écrire** : un texte (une ligne vide sépare deux paragraphes), une BD (une image par case) ou un extrait, avec un mot de l’auteur (#mots-clés, @plumes). Couverture générée (couleur + motif). Ajout de chapitres ou de planches.
 - **Fiches** : coup de cœur (double-clic aussi), commentaires, garder, lien à copier.
 - **Lecture** : chaque paragraphe et chaque case s’annote dans la marge, avec réponses et badge « Auteur·e ».
+- **Bibliothèques personnelles** : chacun crée ses bibliothèques (œuvres de Libris ou livres papier), publiques ou privées, avec un statut en cours / lu / à lire et un mot pour chaque livre. Les bibliothèques publiques apparaissent sur l’ex-libris.
+- **Messages** : discussions privées en temps réel, partage d’une publication en message, « Vu », suppression d’une discussion de sa liste.
+- **Paramètres** (par sections) : profil, notifications par type ou tout suspendre, compte privé avec demandes d’abonnement, plumes bloquées, qui peut vous écrire, thème et taille de lecture, mot de passe, déconnexion, suppression du compte.
 - **Social** : lecteurs et plumes suivies, cercles de lecture, courrier (coups de cœur, commentaires, notes, réponses, nouveaux lecteurs).
 
 ## Firebase
