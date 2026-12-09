@@ -27,7 +27,7 @@ const PL={
 3:[{t:'sea',w:1,c:'À l’aube, l’île semblait posée sur l’eau.'},{t:'island'},{t:'fog',b:'On n’y sera pas avant midi.'}],
 4:[{t:'fog',c:'Le brouillard monta avant qu’elles ne parlent.'},{t:'door'},{t:'dialog',w:1,b:'Tu as gardé la clé ?'}],
 5:[{t:'island',w:1,c:'Personne n’avait revu la maison depuis l’hiver.'},{t:'door',b:'Elle est restée ouverte.'},{t:'sea'}]};
-function board(pl,sel,link){return `<div class="bdg">${PL[pl].map((p,i)=>{const n=i+1,k=pl+'.'+n;return `<button class="bdp ${p.w?'w':''} ${sel===k?'sel':''}" ${link?`data-href="read/ardoises/${k}"`:`data-act="panel" data-id="${k}"`} aria-label="Planche ${pl}, case ${n}"><span class="bdn">${n}</span><svg viewBox="0 0 180 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCN[p.t]}</svg>${p.b?`<span class="bub">${esc(p.b)}</span>`:''}${p.c?`<span class="cart">${esc(p.c)}</span>`:''}</button>`}).join('')}</div>`}
+function board(pl,sel,link,bid='ardoises'){return `<div class="bdg">${PL[pl].map((p,i)=>{const n=i+1,k=pl+'.'+n;return `<button class="bdp ${p.w?'w':''} ${sel===k?'sel':''}" ${link?`data-href="read/${bid}/${k}"`:`data-act="panel" data-id="${k}"`} aria-label="Planche ${pl}, case ${n}"><span class="bdn">${n}</span><svg viewBox="0 0 180 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCN[p.t]}</svg>${p.b?`<span class="bub">${esc(p.b)}</span>`:''}${p.c?`<span class="cart">${esc(p.c)}</span>`:''}</button>`}).join('')}</div>`}
 
 /* Textes (extraits d'exemple) */
 const TXT={
@@ -47,7 +47,7 @@ const CLUBS=[
 {id:'trait',n:'Cercle du trait',b:'ardoises',m:34,next:'Samedi 17 h · planche 4',q:'Que raconte le silence de la planche 4 ?',mem:[['Marc',5],['Camille',4],['Léa',3]]}];
 const POSTS=[
 {id:'p1',who:'Nina Laurent',ini:'NL',sub:'Le Jardin d’hiver · chapitre 7',type:'quote',q:'Elle a ouvert la lettre qu’il n’aurait jamais dû écrire, et le silence de la maison a changé.',book:'jardin',pid:'1',likes:24,cap:'Ce passage fait basculer tout le début du roman en une seule phrase.'},
-{id:'p2',who:'Marc Lenoir',ini:'ML',role:'Auteur BD',sub:'L’Île aux ardoises · planche 4',type:'bd',book:'ardoises',likes:41,cap:'Travail de cadrage sur la montée du brouillard avant le dialogue.'},
+{id:'p2',who:'Marc Lenoir',ini:'ML',role:'Auteur BD',sub:'L’Île aux ardoises · planche 4',type:'bd',book:'ardoises',pl:4,likes:41,cap:'Travail de cadrage sur la montée du brouillard avant le dialogue.'},
 {id:'p3',who:'Anaïs Roche',ini:'AR',role:'Poétesse',sub:'Marées · poème VI',type:'quote',q:'À marée basse, la jetée garde encore la mémoire des pas qui n’ont pas fait demi-tour.',book:'marees',pid:'1',likes:32,cap:'Un poème né d’une promenade d’hiver au bord de l’eau.'}];
 const RDS=[['NL','Nina','read/jardin',0],['ML','Marc','read/ardoises',0],['AR','Anaïs','read/marees',0],['CM','Camille','explore',1]];
 const ACT=[['CM','<strong>Camille Martin</strong> a répondu à ta note dans <em>Le Jardin d’hiver</em>','read/jardin/1','il y a 12 min'],['ML','<strong>Marc Lenoir</strong> a commenté la case 2 de la planche 4','read/ardoises/4.2','il y a 3 h'],['LV','Les Veilleurs : nouvelle question de la semaine','clubs','hier'],['AR','<strong>Anaïs Roche</strong> a publié le poème VI de <em>Marées</em>','read/marees/1','lundi']];
@@ -58,7 +58,9 @@ const ME='Kéliann Mauger',LSK='libris-v3';
 let S={liked:{},saved:{},follow:{},joined:{veilleurs:1},shelf:{jardin:'cours',ardoises:'cours',marees:'lire',lettres:'lire',nuit:'lu'},unread:2,lt:'cours',g:'Tout',q:'',posts:[],fs:1,focus:false,sel:'1',selB:'',pl:4,rep:null,lh:'',
 notes:{'jardin:1':[{u:'Camille Martin',t:'J’ai relu cette phrase trois fois. On sent toute l’hésitation.',r:[{u:'Élise Marchand',a:1,t:'Merci Camille, c’est la ligne que j’ai le plus retravaillée.'}]}],'jardin:2':[{u:'Hugo Bernard',t:'Belle image du jardin qui attend sous la pluie.',r:[]}],'jardin:3':[{u:'Inès Leroy',t:'L’encre qui a coulé : un détail magnifique.',r:[]}],'ardoises:3.1':[{u:'Camille Martin',t:'Le grand plan large installe tout de suite l’isolement de l’île.',r:[]}],'ardoises:4.2':[{u:'Marc Lenoir',a:1,t:'J’ai volontairement laissé peu de texte pour que le regard s’arrête sur la porte.',r:[]}],'ardoises:4.3':[{u:'Hugo Bernard',t:'La case basse resserre l’attention juste avant la suite.',r:[]}],'marees:1':[{u:'Nina Laurent',t:'« N’ont pas fait demi-tour » : toute la nostalgie tient là.',r:[]}]}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
-const keep=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
+/* lh (dernier lien) et rep (réponse en cours) ne valent que pour la visite en cours */
+S.lh='';S.rep=null;
+const keep=()=>{try{const{lh,rep,...o}=S;localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}};
 const notify=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(notify._t);notify._t=setTimeout(()=>t.classList.remove('on'),2000)};
 const bk=id=>BOOKS.find(b=>b.id===id);
 let CB='jardin';
@@ -73,9 +75,9 @@ const VIEWS=['feed','explore','book','read','clubs','activity','library','profil
 function renderPost(p){
   const b=bk(p.book),n=p.likes+(S.liked[p.id]?1:0);let body='';
   if(p.type==='quote')body=`<div class="folio"><div class="lab" style="margin-bottom:14px">${b?esc(b.fmt)+' · '+esc(b.g):'Note personnelle'}</div><blockquote class="fq" style="margin:0">« <mark data-n="0" style="cursor:default">${esc(p.q)}</mark> »</blockquote><div class="ff">${b?`<div class="br">${cov(b.id,30,44)}<div><div style="font-weight:600;font-size:13px">${esc(b.t)}</div><div class="mut">${esc(b.a)}</div></div></div><button class="bo" data-href="read/${b.id}/${p.pid}">Lire la page</button>`:'<span class="mut">Publié par toi</span>'}</div></div>`;
-  if(p.type==='bd')body=`<div class="bdb"><div class="lab" style="padding-bottom:10px">Planche 4 · cliquer une case pour annoter</div>${board(4,null,true)}<div class="ff"><span class="mut">${esc(b.a)}</span><button class="bo" data-href="read/ardoises/4.1">Ouvrir la planche</button></div></div>`;
+  if(p.type==='bd')body=`<div class="bdb"><div class="lab" style="padding-bottom:10px">Planche ${p.pl} · cliquer une case pour annoter</div>${board(p.pl,null,true,b.id)}<div class="ff"><span class="mut">${esc(b.a)}</span><button class="bo" data-href="read/${b.id}/${p.pl}.1">Ouvrir la planche</button></div></div>`;
   return `<article class="entry"><div class="eh"><div class="ea"><span class="mono">${p.ini}</span><div><span class="at">${esc(p.who)}${p.role?`<span class="role">${p.role}</span>`:''}</span><span class="ec">${esc(p.sub)}</span></div></div>${p.who===ME?'':`<button class="fl ${S.follow[p.who]?'act':''}" data-act="follow" data-id="${esc(p.who)}">${S.follow[p.who]?'Suivi':'Suivre'}</button>`}</div>${body}
-<div class="act"><div style="display:flex;gap:4px"><button class="ia ${S.liked[p.id]?'liked':''}" data-act="like" data-id="${p.id}" aria-pressed="${!!S.liked[p.id]}">${ic('heart')}<span>${n}</span></button><button class="ia" data-href="${p.type==='bd'?'read/ardoises/4.1':b?'read/'+b.id+'/'+p.pid:'library'}">${ic('comment')}<span>Annoter</span></button></div><button class="ia ${S.saved[p.id]?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${!!S.saved[p.id]}">${ic('save')}<span>${S.saved[p.id]?'Dans ma pile':'Garder'}</span></button></div>
+<div class="act"><div style="display:flex;gap:4px"><button class="ia ${S.liked[p.id]?'liked':''}" data-act="like" data-id="${p.id}" aria-pressed="${!!S.liked[p.id]}">${ic('heart')}<span>${n}</span></button><button class="ia" data-href="${p.type==='bd'?'read/'+b.id+'/'+p.pl+'.1':b?'read/'+b.id+'/'+p.pid:'library'}">${ic('comment')}<span>Annoter</span></button></div><button class="ia ${S.saved[p.id]?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${!!S.saved[p.id]}">${ic('save')}<span>${S.saved[p.id]?'Dans ma pile':'Garder'}</span></button></div>
 ${p.cap?`<div class="cap"><strong>${esc(p.who)}</strong> — ${esc(p.cap)}</div>`:''}</article>`}
 function rFeed(){$('#v-feed').innerHTML=`<div class="rn">${RDS.map(([i,n,h,s])=>`<button class="rb" data-href="${h}"><div class="rr ${s?'seen':''}"><span class="mono">${i}</span></div>${n}</button>`).join('')}</div>`+[...S.posts,...POSTS].map(renderPost).join('')}
 function rGrid(){const q=S.q.trim().toLowerCase(),L=BOOKS.filter(b=>(S.g==='Tout'||b.g===S.g)&&(b.t+' '+b.a+' '+b.fmt).toLowerCase().includes(q));
@@ -134,7 +136,7 @@ document.addEventListener('click',e=>{
   if(a){const id=a.dataset.id;
     ({like:()=>S.liked[id]=!S.liked[id],save:()=>{S.saved[id]=!S.saved[id];notify(S.saved[id]?'Ajouté à ta pile':'Retiré de ta pile')},follow:()=>S.follow[id]=!S.follow[id],join:()=>{S.joined[id]=!S.joined[id];notify(S.joined[id]?'Cercle rejoint':'Cercle quitté')},
     shelf:()=>{const v=a.dataset.val;S.shelf[id]===v?delete S.shelf[id]:S.shelf[id]=v},genre:()=>S.g=id,lt:()=>S.lt=id,
-    fs:()=>S.fs=Math.max(0,Math.min(3,S.fs+ +id)),focus:()=>S.focus=!S.focus,panel:()=>S.sel=id,reply:()=>S.rep=+id,
+    fs:()=>S.fs=Math.max(0,Math.min(3,S.fs+ +id)),focus:()=>S.focus=!S.focus,panel:()=>{S.sel=id;S.rep=null},reply:()=>S.rep=+id,
     pl:()=>{S.sel=PLN[PLN.indexOf(S.pl)+ +id]+'.1';S.rep=null}})[a.dataset.act]();
     keep();render();return}
   const m=e.target.closest('mark[data-p]');if(m){S.sel=m.dataset.p;S.rep=null;keep();render()}

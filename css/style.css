@@ -11,7 +11,7 @@ button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 .nl{display:flex;flex-direction:column;gap:2px;flex:1}
 .ni{position:relative;display:flex;align-items:center;gap:14px;height:46px;padding:0 12px;border-radius:10px;color:var(--ink2);text-align:left;transition:background-color .15s}
 .ni:hover,.ni.on{background:var(--tint);color:var(--ink)}.ni.on{font-weight:600}
-.ni svg,.ia svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ni svg,.ia svg,.bw svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .dotb{position:absolute;left:28px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--v)}
 .bw{margin-top:12px;height:44px;border-radius:10px;background:var(--ink);color:var(--paper);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
 main{padding:28px 0 96px;min-width:0}
