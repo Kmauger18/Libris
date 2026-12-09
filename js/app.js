@@ -84,11 +84,11 @@ function applyDoc(n,id,d){const t=COLS[n];
 /* Un document peut arriver par plusieurs requêtes : on ne le retire que quand plus aucune ne le contient. */
 function hold(n,id,tag,d){const H=HOLD[n]||(HOLD[n]=new Map());let s=H.get(id);
   if(d){if(!s)H.set(id,s=new Set());s.add(tag);applyDoc(n,id,d)}else{if(s){s.delete(tag);if(s.size)return;H.delete(id)}applyDoc(n,id,null)}}
-const UNS=[],SUBS=new Map();
-const unsub=()=>{UNS.splice(0).forEach(f=>f());SUBS.forEach(f=>f());SUBS.clear();for(const n in HOLD)delete HOLD[n];FLAT.comments={};FLAT.notes={};PRV={}};
+const UNS=[],SUBS=new Map(),CNT={};let LIM=30,refT;
+const unsub=()=>{UNS.splice(0).forEach(f=>f());SUBS.forEach(f=>f());SUBS.clear();LIM=30;for(const k in CNT)delete CNT[k];for(const n in HOLD)delete HOLD[n];FLAT.comments={};FLAT.notes={};PRV={}};
 function sub(key,n,ref){if(SUBS.has(key))return Promise.resolve();return new Promise(res=>{let first=true;
-  const cb=s=>{if(s.docChanges)s.docChanges().forEach(ch=>hold(n,ch.doc.id,key,ch.type==='removed'?null:ch.doc.data()));else hold(n,s.id,key,s.exists()?s.data():null);
-    if(first){first=false;res()}else if(!s.metadata.hasPendingWrites){if(n==='users')syncPriv();remoteChanged()}};
+  const cb=s=>{if(s.docs)CNT[key]=s.size;if(s.docChanges)s.docChanges().forEach(ch=>hold(n,ch.doc.id,key,ch.type==='removed'?null:ch.doc.data()));else hold(n,s.id,key,s.exists()?s.data():null);
+    if(n==='posts')syncRefs();if(first){first=false;res()}else if(!s.metadata.hasPendingWrites){if(n==='users')syncPriv();remoteChanged()}};
   const er=e=>{if(e.code!=='permission-denied')fbErr(e);else console.warn(key,e);if(first){first=false;res()}};
   SUBS.set(key,F.onSnapshot(ref,cb,er))})}
 function unsubKey(key,n){const f=SUBS.get(key);if(!f)return;f();SUBS.delete(key);const H=HOLD[n];if(H)[...H.entries()].forEach(([id,s])=>{if(s.has(key))hold(n,id,key,null)})}
@@ -97,17 +97,31 @@ const Q=(n,...w)=>F.query(F.collection(F.db,n),...w);
 function syncPriv(){if(!F||!ME)return;const want=new Set(Object.values(DB.users).filter(u=>u.id!==ME&&u.set?.priv&&(u.set.ok||[]).includes(ME)).map(u=>u.id));
   want.forEach(a=>{if(SUBS.has('pw:'+a))return;Promise.all([sub('pw:'+a,'works',Q('works',F.where('by','==',a))),sub('pp:'+a,'posts',Q('posts',F.where('by','==',a))),sub('pb:'+a,'biblios',Q('biblios',F.where('by','==',a),F.where('pub','==',true)))]).then(remoteChanged)});
   [...SUBS.keys()].filter(k=>/^p[wpb]:/.test(k)&&!want.has(k.slice(3))).forEach(k=>unsubKey(k,{w:'works',p:'posts',b:'biblios'}[k[1]]))}
+/* Pagination : seules les dernières œuvres et publications publiques sont lues, par tranches de 30. */
+function page(){const W=F.where,o=F.orderBy('d','desc'),l=F.limit(LIM);
+  return Promise.all(['works','posts'].map(n=>{const k=n+':'+LIM,old=[...SUBS.keys()].filter(x=>/^\w+:\d+$/.test(x)&&x.startsWith(n+':')&&x!==k);
+    return sub(k,n,Q(n,W('vis','==',true),o,l)).then(()=>old.forEach(x=>unsubKey(x,n)))}))}
+const hasMore=()=>!!F&&['works','posts'].some(n=>(CNT[n+':'+LIM]||0)>=LIM);
+function moreFeed(){if(!F)return;LIM+=30;page().then(remoteChanged)}
+/* Cœurs, commentaires et œuvres citées : lus seulement pour les publications chargées (requêtes « in », 30 au plus). */
+function syncRefs(){clearTimeout(refT);refT=setTimeout(()=>{if(!F||!ME)return;const W=F.where,ch=a=>{const r=[];for(let i=0;i<a.length;i+=30)r.push(a.slice(i,i+30));return r},want=new Set();
+  const P=DB.posts.map(p=>p.id).sort(),
+    Wd=[...new Set(DB.posts.filter(p=>p.w&&p.by!==ME&&!U(p.by)?.set?.priv).map(p=>p.w))].sort();
+  ch(P).forEach(c=>{const j=c.join(',');want.add('l:'+j);want.add('c:'+j);
+    sub('l:'+j,'likes',Q('likes',W(F.documentId(),'in',c))).then(remoteChanged);sub('c:'+j,'comments',Q('comments',W('p','in',c))).then(remoteChanged)});
+  ch(Wd).forEach(c=>{const j=c.join(',');want.add('r:'+j);sub('r:'+j,'works',Q('works',W(F.documentId(),'in',c),W('vis','==',true))).then(remoteChanged)});
+  [...SUBS.keys()].filter(k=>/^[lcr]:/.test(k)&&!want.has(k)).forEach(k=>unsubKey(k,{l:'likes',c:'comments',r:'works'}[k[0]]))},250)}
 /* Les notes dans la marge ne sont chargées que pour les œuvres ouvertes. */
 function needNotes(wid){if(F&&ME&&wid&&!SUBS.has('n:'+wid))sub('n:'+wid,'notes',Q('notes',F.where('w','==',wid))).then(()=>{if(SUBS.has('n:'+wid))remoteChanged()})}
 function listen(){const W=F.where;return Promise.all([
   sub('users','users',F.collection(F.db,'users')),sub('prefs','prefs',F.doc(F.db,'prefs',ME)),
-  sub('works','works',Q('works',W('vis','==',true))),sub('works:me','works',Q('works',W('by','==',ME))),
-  sub('posts','posts',Q('posts',W('vis','==',true))),sub('posts:me','posts',Q('posts',W('by','==',ME))),
+  page(),sub('works:me','works',Q('works',W('by','==',ME))),
+  sub('posts:me','posts',Q('posts',W('by','==',ME))),
   sub('biblios','biblios',Q('biblios',W('pub','==',true),W('vis','==',true))),sub('biblios:me','biblios',Q('biblios',W('by','==',ME))),
   sub('clubs','clubs',F.collection(F.db,'clubs')),sub('notifs','notifs',Q('notifs',W('to','==',ME))),sub('convs','convs',Q('convs',W('m','array-contains',ME))),
-  sub('follows','follows',F.collection(F.db,'follows')),sub('likes','likes',F.collection(F.db,'likes')),sub('shelf','shelf',F.collection(F.db,'shelf')),
-  sub('comments','comments',F.collection(F.db,'comments')),sub('saves','saves',F.doc(F.db,'saves',ME)),sub('pos','pos',F.doc(F.db,'pos',ME))
-]).then(syncPriv)}
+  sub('follows','follows',F.collection(F.db,'follows')),sub('shelf','shelf',F.collection(F.db,'shelf')),
+  sub('saves','saves',F.doc(F.db,'saves',ME)),sub('pos','pos',F.doc(F.db,'pos',ME))
+]).then(()=>{syncPriv();syncRefs()})}
 let rrT,rrPend=false;
 function remoteChanged(){clearTimeout(rrT);rrT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches('input,textarea')&&a.closest('#main,#ov')&&a.value){rrPend=true;return}if(ME&&READY&&!$('#app').hidden)rerender()},150)}
 document.addEventListener('focusout',()=>{if(rrPend){rrPend=false;setTimeout(remoteChanged,60)}});
@@ -220,16 +234,17 @@ function shell(cur){const me=meU(),n=unread(),bdg=n?`<span class="nbdg">${n>99?'
 
 /* ============ Vues (onglets) ============ */
 const V={};
-V.feed=()=>{const me=meU(),F=[ME,...fol(ME)],P=DB.posts.filter(p=>F.includes(p.by)&&ok(p)).sort(byD),O=DB.posts.filter(p=>!F.includes(p.by)&&ok(p)).sort(byD).slice(0,24);
+V.feed=()=>{const me=meU(),F=[ME,...fol(ME)],P=DB.posts.filter(p=>F.includes(p.by)&&ok(p)).sort(byD),O=DB.posts.filter(p=>!F.includes(p.by)&&ok(p)).sort(byD).slice(0,LIM);
   const W=DB.works.filter(vis).sort((a,b)=>isF(b.by)-isF(a.by)||Math.max(b.d,b.u||0)-Math.max(a.d,a.u||0)).slice(0,16),S5=sugg(4);
+  const more=hasMore()?`<div class="more"><button class="btn2" data-act="loadmore">Charger des pages plus anciennes</button></div>`:'';
   const nouv=`<section class="nouv"><div class="kick">Sur la table · nouveautés</div><div class="shelfwrap"><div class="shelfrow"><a class="nb add" href="#create"><div class="mini">+</div><span class="who">écrire</span></a>${W.map(w=>nb(w,'@'+esc(U(w.by).user))).join('')}</div></div></section>`;
   const welcome=`<div class="welcome"><span class="kick">Première page</span><h2>Bienvenue, ${esc(me.name.split(' ')[0])}.</h2><p>Votre fil est encore une page blanche. Publiez un premier texte ou une BD, et suivez des plumes pour le remplir.</p><div class="row"><a class="btn" href="#create">${ic('pen')} Écrire</a><a class="btn2" href="#explore">Parcourir les rayons</a></div>${S5.length?`<div class="kick" style="margin:24px 0 4px">Plumes à suivre</div>${S5.map(u=>urow(u,fbtn(u.id))).join('')}`:''}</div>`;
-  return `<div class="feed"><div>${nouv}${P.length?P.map(p=>card(p)).join(''):welcome}${O.length?`<div class="sep"><span>${P.length?'Ailleurs sur Libris':'À découvrir'}</span></div>${O.map(p=>card(p)).join('')}`:''}</div>
+  return `<div class="feed"><div>${nouv}${P.length?P.map(p=>card(p)).join(''):welcome}${O.length?`<div class="sep"><span>${P.length?'Ailleurs sur Libris':'À découvrir'}</span></div>${O.map(p=>card(p)).join('')}`:''}${more}</div>
   <aside class="fside"><div class="box"><div class="urow" style="padding:0">${av(me,46)}<a class="ut" href="#u/${me.user}"><b>${esc(me.name)}</b><span class="mono">@${esc(me.user)}</span></a><a class="lnk xs" href="#u/${me.user}">Ex-libris</a></div><div class="row mono" style="margin-top:12px;gap:16px"><span>${pl(DB.works.filter(w=>w.by===ME).length,'œuvre')}</span><span>${pl(followers(ME).length,'lecteur')}</span><span>${pl(Object.keys(shelf()).length,'lecture')}</span></div></div>
   ${S5.length?`<div class="box"><div class="kick" style="margin-bottom:4px">Plumes à suivre</div>${S5.map(u=>urow(u,`<button class="lnk xs" data-act="follow" data-id="${u.id}">Suivre</button>`)).join('')}</div>`:''}<p class="foot">libris — lire, écrire, annoter.<br>© ${new Date().getFullYear()} · prototype</p></aside></div>`};
 
 V.explore=()=>{const R=RAYS.map(g=>[g,DB.works.filter(w=>w.g===g&&vis(w)).sort((a,b)=>Object.values(DB.shelf).filter(s=>s[b.id]).length-Object.values(DB.shelf).filter(s=>s[a.id]).length||b.d-a.d)]).filter(x=>x[1].length),Q=DB.posts.filter(p=>p.type==='quote'&&ok(p)).sort(byD).slice(0,12);
-  return `<div class="wrap">${ph1('La bibliothèque commune','Rayons')}${R.length?R.map(([g,W])=>`<section class="ray"><h2>${g} <span class="mono">${pl(W.length,'titre')}</span></h2><div class="shelfwrap"><div class="shelfrow">${W.map(w=>`<a class="nb" href="#w/${w.id}"><div class="mini">${cover(w)}</div><span class="who">${esc(w.t)}</span><span class="mono" style="font-size:10.5px">${esc(w.a)}</span></a>`).join('')}</div></div></section>`).join('')+(Q.length?`<div class="sep"><span>Extraits récents</span></div><div class="mason">${Q.map(mf).join('')}</div>`:''):empty('shelf','Les rayons sont vides','Chaque œuvre publiée prend sa place sur l’étagère de son genre. Soyez la première plume.','<a class="btn" href="#create">Écrire</a>')}</div>`};
+  return `<div class="wrap">${ph1('La bibliothèque commune','Rayons')}${R.length?R.map(([g,W])=>`<section class="ray"><h2>${g} <span class="mono">${pl(W.length,'titre')}</span></h2><div class="shelfwrap"><div class="shelfrow">${W.map(w=>`<a class="nb" href="#w/${w.id}"><div class="mini">${cover(w)}</div><span class="who">${esc(w.t)}</span><span class="mono" style="font-size:10.5px">${esc(w.a)}</span></a>`).join('')}</div></div></section>`).join('')+(Q.length?`<div class="sep"><span>Extraits récents</span></div><div class="mason">${Q.map(mf).join('')}</div>`:'')+(hasMore()?`<div class="more"><button class="btn2" data-act="loadmore">Charger plus de titres</button></div>`:''):empty('shelf','Les rayons sont vides','Chaque œuvre publiée prend sa place sur l’étagère de son genre. Soyez la première plume.','<a class="btn" href="#create">Écrire</a>')}</div>`};
 
 V.search=q=>{q=decodeURIComponent(q||'');return{html:`<div class="wrap n">${ph1('Membres, œuvres, mots-clés','Chercher')}<input id="sq" class="sq" type="search" placeholder="Un nom, un titre, un #mot-clé…" aria-label="Rechercher" value="${esc(q)}" autocomplete="off" autocapitalize="off"><div class="res" id="res">${sres(q)}</div></div>`,bind(){$('#sq').oninput=e=>{$('#res').innerHTML=sres(e.target.value);history.replaceState(null,'','#search'+(e.target.value?'/'+encodeURIComponent(e.target.value):''));S.base=lastBase=location.hash.slice(1)};if(!mob()&&!q)$('#sq').focus()}}};
 function sres(q){q=q.trim().toLowerCase();
@@ -347,7 +362,7 @@ V.notifs=()=>{const N=DB.notifs.filter(n=>nOk(n)&&!hid(n.from)).sort(byD),now=Da
 /* ============ Paramètres (sections) ============ */
 const SETS=[['Comment vous utilisez Libris',[['profil','profile','Modifier le profil'],['notifs','bell','Courrier et notifications']]],['Qui peut voir votre contenu',[['prive','lock','Confidentialité du compte'],['bloques','block','Plumes bloquées']]],['Comment les autres interagissent avec vous',[['messages','plane','Messages']]],['Votre application',[['apparence','sun','Apparence et lecture']]],['Compte',[['securite','key','Mot de passe et sécurité'],['apropos','info','À propos de Libris']]]];
 const SETN=Object.fromEntries(SETS.flatMap(g=>g[1]).map(([k,,l])=>[k,l]));
-const sw=(on,act,id,lbl)=>`<button class="sw ${on?'on':''}" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-act="${act}" data-id="${id}"><i></i></button>`;
+const sw=(on,act,id,lbl)=>`<button class="tgl ${on?'on':''}" role="switch" aria-checked="${!!on}" aria-label="${esc(lbl)}" data-act="${act}" data-id="${id}"><i></i></button>`;
 const srow=(t,d,right)=>`<div class="srow"><div class="ut"><b>${t}</b>${d?`<span class="sec">${d}</span>`:''}</div>${right}</div>`;
 const NTL=[['like','Coups de cœur','Quand quelqu’un a un coup de cœur pour vos publications.'],['comment','Commentaires','Quand quelqu’un commente vos publications.'],['follow','Nouveaux lecteurs','Quand quelqu’un commence à vous suivre.'],['note','Notes dans la marge','Quand quelqu’un annote une de vos œuvres.'],['reply','Réponses','Quand quelqu’un répond à une de vos notes.'],['join','Cercles','Quand quelqu’un rejoint un de vos cercles.'],['save','Publications gardées','Quand quelqu’un garde une de vos publications.']];
 const SEC={
@@ -437,10 +452,10 @@ const shrink=(f,max=1000,sq)=>new Promise((res,rej)=>{const u=URL.createObjectUR
 const DF=['t','a','g','fmt','syn','st','tx','cap','q','w'];
 OVR.create=(step,wid)=>{const add=step==='add',w=add?wk(wid):null;
   if(add&&(!w||w.by!==ME)){leaveOv();return}
-  if(!['text','bd','quote','add'].includes(step)){D=null;openOv(`<div class="cr sm"><div class="cr-h"><span style="width:38px"></span><b>Que voulez-vous écrire ?</b><button class="ib" data-act="close" aria-label="Fermer">${ic('close')}</button></div><div class="ch3"><a class="cho" href="#create/text">${ic('text')}<b>Un texte</b><span>Roman en feuilleton, nouvelle, poème, lettre.</span></a><a class="cho" href="#create/bd">${ic('image')}<b>Une BD</b><span>Une planche, une image par case.</span></a><a class="cho" href="#create/quote">${ic('quote')}<b>Un extrait</b><span>Une phrase, un vers, une note de lecture.</span></a></div></div>`);return}
+  if(!['text','bd','quote','add'].includes(step)){D=null;openOv(`<div class="cr sm"><div class="cr-h"><span style="width:38px"></span><b>Que voulez-vous écrire ?</b><button class="ib" data-act="close" aria-label="Fermer">${ic('close')}</button></div><div class="ch3"><a class="cho" href="#create/text">${ic('text')}<b>Un livre</b><span>Roman, nouvelle, recueil de poèmes, lettres : couverture et premier chapitre.</span></a><a class="cho" href="#create/bd">${ic('image')}<b>Une BD</b><span>Couverture et première planche, une image par case.</span></a><a class="cho" href="#create/quote">${ic('quote')}<b>Un extrait</b><span>Une phrase, un vers, une note de lecture.</span></a></div>${(()=>{const M=DB.works.filter(x=>x.by===ME).sort((a,b)=>Math.max(b.d,b.u||0)-Math.max(a.d,a.u||0)).slice(0,6);return M.length?`<div class="cont"><span class="kick">Ou continuer un de vos livres</span>${M.map(x=>`<a class="conti" href="#create/add/${x.id}"><span class="mini">${cover(x)}</span><span><b>${esc(x.t)}</b><span class="mono">${pl(x.s.length,x.kind==='bd'?'planche':'chapitre')} · + ${x.kind==='bd'?'nouvelle planche':'nouveau chapitre'}</span></span></a>`).join('')}</div>`:''})()}</div>`);return}
   const kind=add?w.kind:step==='bd'?'bd':step==='quote'?'quote':'prose',k=add?'add'+wid:step;
   if(!D||D.k!==k)D={k,kind,t:'',a:meU().name,g:'Romans',fmt:'',syn:'',p:Math.floor(Math.random()*PAL.length),m:'lines',st:'',tx:'',im:[],cap:'',q:'',w:''};
-  const bd=kind==='bd',title=add?`${w.kind==='bd'?'Planche':'Chapitre'} ${w.s.length+1}`:kind==='quote'?'Nouvel extrait':bd?'Nouvelle BD':'Nouveau texte';
+  const bd=kind==='bd',title=add?`${w.kind==='bd'?'Planche':'Chapitre'} ${w.s.length+1}`:kind==='quote'?'Nouvel extrait':bd?'Nouvelle BD':'Nouveau livre';
   const thg=D.im.length?`<div class="thg">${D.im.map((s,i)=>`<div class="th"><img src="${s}" alt="Case ${i+1}"><div class="thb"><button type="button" data-act="mvimg" data-id="${i}:-1" aria-label="Déplacer avant">‹</button><button type="button" data-act="rmimg" data-id="${i}" aria-label="Retirer la case ${i+1}">×</button><button type="button" data-act="mvimg" data-id="${i}:1" aria-label="Déplacer après">›</button></div></div>`).join('')}<label class="thadd" aria-label="Ajouter des cases">+<input type="file" class="imf" accept="image/*" multiple hidden></label></div>`:'';
   let pv;
   if(bd)pv=`<div class="cr-pv">${D.im.length?`<img src="${D.im[0]}" alt="Première case" style="max-width:100%;max-height:100%">${thg}`:`<label class="dz" id="dz">${ic('image')}<span>Glissez ici les cases de votre planche</span><span class="btn sm">Choisir des images</span><input type="file" class="imf" accept="image/*" multiple hidden></label>`}</div>`;
@@ -448,7 +463,7 @@ OVR.create=(step,wid)=>{const add=step==='add',w=add?wk(wid):null;
   else pv=`<div class="cr-pv"><div class="cf" id="cvp">${cover(add?w:dw())}</div></div>`;
   const meta=add||kind==='quote'?'':`<label>Titre<input name="t" maxlength="80" value="${esc(D.t)}" placeholder="Le titre de l’œuvre"></label><label>Auteur·e<input name="a" maxlength="60" value="${esc(D.a)}"></label><div class="r2">${bd?'':`<label>Genre<select name="g">${GEN.map(g=>`<option ${D.g===g?'selected':''}>${g}</option>`).join('')}</select></label>`}<label><span>Format <span class="opt">(facultatif)</span></span><input name="fmt" maxlength="30" placeholder="${bd?'Planche à planche':'Feuilleton…'}" value="${esc(D.fmt)}"></label></div><label><span>Résumé <span class="opt">(facultatif)</span></span><textarea name="syn" rows="3" maxlength="400">${esc(D.syn)}</textarea></label><label>Couverture</label><div class="sw" style="margin-top:-8px">${PAL.map((p,i)=>`<button type="button" class="swc ${D.p===i?'on':''}" data-act="pal" data-id="${i}" style="background:${p[0]};border-color:${p[2]}" aria-label="Couleur ${i+1}"></button>`).join('')}</div><div class="chips">${Object.keys(MOT).map(m=>`<button type="button" class="chip ${D.m===m?'on':''}" data-act="mot" data-id="${m}">${MOTN[m]}</button>`).join('')}</div>`;
   const body=kind==='quote'?`<label>Extrait<textarea name="q" class="tx" rows="6" maxlength="800" placeholder="Une phrase, un vers, une remarque…" style="min-height:150px">${esc(D.q)}</textarea></label><label><span>Œuvre liée <span class="opt">(facultatif)</span></span><select name="w"><option value="">Aucune</option>${DB.works.filter(x=>U(x.by)).map(x=>`<option value="${x.id}" ${D.w===x.id?'selected':''}>${esc(x.t)} — ${esc(x.a)}</option>`).join('')}</select></label>`
-    :`<label><span>Titre ${bd?'de la planche':'du chapitre'} <span class="opt">(facultatif)</span></span><input name="st" maxlength="80" value="${esc(D.st)}"></label>${bd?'':`<label>Texte<textarea name="tx" class="tx" rows="12" placeholder="Laissez une ligne vide entre deux paragraphes : chacun pourra être annoté dans la marge.">${esc(D.tx)}</textarea></label>`}`;
+    :`${add?'':`<div class="crnote">${ic('book')}<p><b>Vous créez un livre.</b> Cette page pose sa couverture et son ${bd?'premier épisode':'premier chapitre'}. Les suivants s’ajoutent ensuite depuis la page de l’œuvre, avec « + ${bd?'Nouvelle planche':'Nouveau chapitre'} ».</p></div>`}<label><span>Titre ${bd?'de la planche':'du chapitre'} <span class="opt">(facultatif)</span></span><input name="st" maxlength="80" value="${esc(D.st)}"></label>${bd?'':`<label>Texte<textarea name="tx" class="tx" rows="12" placeholder="Laissez une ligne vide entre deux paragraphes : chacun pourra être annoté dans la marge.">${esc(D.tx)}</textarea></label>`}`;
   openOv(`<div class="cr"><div class="cr-h"><a class="ib" href="${add?'#w/'+w.id:'#create'}" aria-label="Retour">${ic('back')}</a><b>${title}</b><button class="btn sm" form="crf">Publier</button></div><div class="cr-b">${pv}<form class="cr-f" id="crf" novalidate>${add?`<span class="kick">${esc(w.t)}</span>`:''}${meta}${body}<label><span>Mot de l’auteur <span class="opt">(facultatif)</span></span><textarea name="cap" rows="2" maxlength="300" placeholder="Quelques mots pour présenter… #mots-clés @plumes">${esc(D.cap)}</textarea></label></form></div></div>`);
   const f=$('#crf'),sync=()=>{for(const n of DF)if(f.elements[n])D[n]=f.elements[n].value};
   f.oninput=()=>{sync();const c=$('#cvp');if(c&&!add)c.innerHTML=cover(dw());const q=$('#qpv');if(q)q.textContent=D.q||'Votre extrait…'};
@@ -542,7 +557,7 @@ const A={
   delacc:()=>{sheet(`<div class="sht"><b>Supprimer votre carte ?</b><p>Votre ex-libris, vos œuvres, vos publications, vos notes et vos commentaires seront définitivement supprimés.</p>${F?'<div class="ff" style="margin-top:14px;text-align:left"><label>Mot de passe<input id="dpw" type="password" autocomplete="current-password"></label></div>':''}</div><button class="shi r" data-act="delacc2">Supprimer définitivement</button><button class="shi" data-act="sclose">Annuler</button>`)},
   delacc2:async()=>{if(F){const cu=F.auth.currentUser,pw=$('#dpw')?.value||'';try{await F.reauthenticateWithCredential(cu,F.EmailAuthProvider.credential(cu.email,pw))}catch(x){return toast(x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'||x.code==='auth/missing-password'?'Mot de passe incorrect':fbMsg(x))}closeSheet();const W=DB.works.filter(w=>w.by===ME);dropImgs([meU()?.av,...W.filter(w=>w.kind==='bd').flatMap(w=>w.s.flatMap(x=>x.b))]);delAccount(true);try{await F.deleteUser(cu)}catch(x){fbErr(x)}return}closeSheet();delAccount()},
   rmav:()=>{const old=meU().av;commit(()=>{meU().av=''});dropImgs([old]);rerender()},
-  ptab:x=>{const [u,t]=x.split(':');S.ptab[u]=t;rerender()},
+  ptab:x=>{const [u,t]=x.split(':');S.ptab[u]=t;rerender()},loadmore:()=>moreFeed(),
   lt:v=>{S.lt=v;rerender()},
   shelf:x=>{const [w,v]=x.split(':');commit(()=>{const s=shelf();s[w]===v?delete s[w]:s[w]=v});rerender()},
   join:id=>{const k=DB.clubs.find(x=>x.id===id);if(!k)return;commit(()=>{const i=k.members.indexOf(ME);if(i>=0)k.members.splice(i,1);else{k.members.push(ME);pushN(k.by,'join',{k:k.id})}});rerender();toast(k.members.includes(ME)?'Vous avez rejoint le cercle':'Vous avez quitté le cercle')},

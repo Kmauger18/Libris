@@ -1,0 +1,7 @@
+{
+  "indexes": [
+    { "collectionGroup": "posts", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "vis", "order": "ASCENDING" }, { "fieldPath": "d", "order": "DESCENDING" } ] },
+    { "collectionGroup": "works", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "vis", "order": "ASCENDING" }, { "fieldPath": "d", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
