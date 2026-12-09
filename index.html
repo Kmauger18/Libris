@@ -17,16 +17,25 @@
 <div class="shell">
 <aside class="rail" id="rail" aria-label="Navigation principale"></aside>
 <main id="main">
-<section class="view" id="v-feed"></section><section class="view" id="v-explore"></section><section class="view" id="v-book"></section><section class="view" id="v-read"></section>
+<section class="view" id="v-feed"></section><section class="view" id="v-explore"></section><section class="view" id="v-book"></section><section class="view" id="v-read"></section><section class="view" id="v-write"></section>
 <section class="view" id="v-clubs"></section><section class="view" id="v-activity"></section><section class="view" id="v-library"></section><section class="view" id="v-profile"></section>
 </main>
 <aside class="side" id="side"></aside>
 </div>
 <dialog id="dlg">
-<div style="font:500 22px/1.2 Newsreader,Georgia,serif">Noter un extrait</div>
-<p class="mut" style="margin:4px 0 0">Partage une phrase, un vers ou une remarque de lecture.</p>
-<textarea id="cx" rows="4" placeholder="Écris ton extrait ou ta note…" aria-label="Ton extrait"></textarea>
+<div style="font:500 22px/1.2 Newsreader,Georgia,serif">Partager un extrait</div>
+<p class="mut" style="margin:4px 0 0">Une phrase, un vers ou une remarque de lecture.</p>
+<textarea id="cx" rows="4" maxlength="800" placeholder="Écris ton extrait ou ta note…" aria-label="Ton extrait"></textarea>
+<select id="cw" class="sb" aria-label="Œuvre liée" style="margin-bottom:12px"></select>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button class="bo" id="cl">Annuler</button><button class="bi" id="pub">Publier</button></div>
+</dialog>
+<dialog id="ob" aria-labelledby="obt">
+<form id="obf">
+<div id="obt" style="font:500 26px/1.2 Newsreader,Georgia,serif">Bienvenue sur Libris</div>
+<p class="mut" style="margin:6px 0 14px;font-size:14px">Lire, écrire et annoter ensemble. Choisis le nom sous lequel tu publieras et annoteras.</p>
+<input id="obn" class="sb" required maxlength="40" placeholder="Ton nom ou pseudonyme" aria-label="Ton nom ou pseudonyme" autocomplete="nickname">
+<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="bi">Entrer</button></div>
+</form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

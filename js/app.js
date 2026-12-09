@@ -1,148 +1,197 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const IC={feed:'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',explore:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',bd:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',clubs:'M16 11a3 3 0 1 0-6 0 3 3 0 0 0 6 0zM5 20a7 7 0 0 1 14 0',activity:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',library:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',profile:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0',heart:'M12 21s-7-4.6-9.3-9C.9 8.4 3.4 4.5 7.4 4.5c2.1 0 3.7 1.1 4.6 2.5.9-1.4 2.5-2.5 4.6-2.5 4 0 6.5 3.9 4.7 7.5-2.3 4.4-9.3 9-9.3 9z',comment:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',save:'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',pen:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={feed:'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',explore:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',write:'M12 5v14M5 12h14',clubs:'M16 11a3 3 0 1 0-6 0 3 3 0 0 0 6 0zM5 20a7 7 0 0 1 14 0',activity:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',library:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',profile:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0',heart:'M12 21s-7-4.6-9.3-9C.9 8.4 3.4 4.5 7.4 4.5c2.1 0 3.7 1.1 4.6 2.5.9-1.4 2.5-2.5 4.6-2.5 4 0 6.5 3.9 4.7 7.5-2.3 4.4-9.3 9-9.3 9z',comment:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',save:'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',pen:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 
-/* Couvertures typographiques */
-const MOT={garden:'<rect x="26" y="128" width="148" height="114" fill="#264236"/><circle cx="136" cy="162" r="16" fill="#E8DFC8" opacity=".9"/><path d="M26 242Q76 205 126 232T174 218V242Z" fill="#192C24"/>',windows:'<rect x="26" y="130" width="148" height="108" fill="#FAF8F5"/><rect x="34" y="138" width="64" height="42" fill="#3B4954"/><rect x="104" y="138" width="62" height="42" fill="#B9382C" opacity=".85"/><rect x="34" y="186" width="132" height="44" fill="#222A31"/>',waves:'<path d="M26 154C64 138 136 170 174 154M26 172C64 156 136 188 174 172" stroke="#223648" stroke-width="2" fill="none"/><path d="M26 190C64 174 136 206 174 190" stroke="#B9382C" stroke-width="2" fill="none"/>',lines:'<line x1="26" y1="154" x2="174" y2="154" stroke="#1C1B18"/><line x1="26" y1="176" x2="150" y2="176" stroke="#1C1B18"/><line x1="26" y1="198" x2="162" y2="198" stroke="#B9382C"/>',moon:'<circle cx="100" cy="192" r="34" fill="none" stroke="#FAF8F5" stroke-width="1.2" opacity=".6"/>'};
-const CV={
-jardin:{au:'ÉLISE MARCHAND',l:['Le Jardin','d’hiver'],tag:'ROMAN · N° 14',c:['#F4EFE6','#1C1B18','#B9382C'],m:'garden'},
-ardoises:{au:'MARC LENOIR',l:['L’Île aux','ardoises'],tag:'BANDE DESSINÉE',c:['#2A343D','#FAF8F5','#E3C391'],m:'windows'},
-marees:{au:'ANAÏS ROCHE',l:['Marées'],tag:'POÉSIE · RECUEIL',c:['#E7DFD1','#223648','#B9382C'],m:'waves'},
-lettres:{au:'SALOMÉ DIARD',l:['Lettres','d’octobre'],tag:'CORRESPONDANCE',c:['#EFEAE0','#1C1B18','#B9382C'],m:'lines'},
-nuit:{au:'PAUL VERDIER',l:['Nuit','blanche'],tag:'NOUVELLES',c:['#1E242B','#FAF8F5','#E3C391'],m:'moon'}};
-function cover(id){const k=CV[id]||CV.jardin,[bg,fg,ac]=k.c;
-return `<svg viewBox="0 0 200 300" role="img" aria-label="Couverture : ${esc(k.l.join(' '))}"><rect width="200" height="300" fill="${bg}"/><rect x="14" y="14" width="172" height="272" fill="none" stroke="${fg}" opacity=".35"/><text x="26" y="42" font-family="Plus Jakarta Sans,sans-serif" font-size="9" letter-spacing="2" fill="${fg}" opacity=".65">${k.au}</text>${k.l.map((x,i)=>`<text x="26" y="${76+i*26}" font-family="Newsreader,Georgia,serif" font-size="25"${i?' font-style="italic"':''} fill="${i?ac:fg}">${x}</text>`).join('')}${MOT[k.m]}<text x="26" y="270" font-family="Plus Jakarta Sans,sans-serif" font-size="8.5" letter-spacing="1.8" fill="${fg}" opacity=".7">${k.tag}</text></svg>`}
-const cov=(id,w,h)=>`<div class="cf" style="width:${w}px;height:${h}px">${cover(id)}</div>`;
+/* Couvertures générées à partir du titre, de l'auteur et du choix couleur + motif */
+const PAL=[['#F4EFE6','#1C1B18','#B9382C'],['#2A343D','#FAF8F5','#E3C391'],['#E7DFD1','#223648','#B9382C'],['#EFEAE0','#1C1B18','#3B4954'],['#1E242B','#FAF8F5','#E3C391'],['#264236','#F4EFE6','#E3C391']];
+const MOT={garden:'<rect x="26" y="134" width="148" height="108" fill="#264236"/><circle cx="136" cy="166" r="16" fill="#E8DFC8" opacity=".9"/><path d="M26 242Q76 205 126 232T174 218V242Z" fill="#192C24"/>',windows:'<rect x="26" y="136" width="148" height="102" fill="#FAF8F5"/><rect x="34" y="144" width="64" height="40" fill="#3B4954"/><rect x="104" y="144" width="62" height="40" fill="#B9382C" opacity=".85"/><rect x="34" y="190" width="132" height="40" fill="#222A31"/>',waves:'<path d="M26 160C64 144 136 176 174 160M26 178C64 162 136 194 174 178" stroke="#223648" stroke-width="2" fill="none"/><path d="M26 196C64 180 136 212 174 196" stroke="#B9382C" stroke-width="2" fill="none"/>',lines:'<line x1="26" y1="160" x2="174" y2="160" stroke="#1C1B18" opacity=".6"/><line x1="26" y1="182" x2="150" y2="182" stroke="#1C1B18" opacity=".6"/><line x1="26" y1="204" x2="162" y2="204" stroke="#B9382C"/>',moon:'<circle cx="100" cy="196" r="34" fill="none" stroke="#B9382C" stroke-width="1.2" opacity=".7"/><circle cx="100" cy="196" r="22" fill="#E3C391" opacity=".35"/>'};
+const MOTN={lines:'Lignes',waves:'Vagues',moon:'Lune',garden:'Jardin',windows:'Fenêtres'};
+const wrap=(s,max=12,n=3)=>{const L=[];let cur='';for(const w of String(s).split(/\s+/).filter(Boolean)){if(cur&&(cur+' '+w).length>max){L.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)L.push(cur);if(L.length>n){L.length=n;L[n-1]+='…'}return L.length?L:['Sans titre']};
+function cover(w){const [bg,fg,ac]=PAL[w.cv?.p]||PAL[0],L=wrap(w.t),fz=L.some(l=>l.length>10)?21:25,tag=(w.g+(w.fmt?' · '+w.fmt:'')).toUpperCase();
+return `<svg viewBox="0 0 200 300" role="img" aria-label="Couverture : ${esc(w.t)}"><rect width="200" height="300" fill="${bg}"/><rect x="14" y="14" width="172" height="272" fill="none" stroke="${fg}" opacity=".35"/><text x="26" y="42" font-family="Plus Jakarta Sans,sans-serif" font-size="9" letter-spacing="2" fill="${fg}" opacity=".65">${esc(String(w.a).toUpperCase().slice(0,24))}</text>${L.map((x,i)=>`<text x="26" y="${76+i*26}" font-family="Newsreader,Georgia,serif" font-size="${fz}"${i?' font-style="italic"':''} fill="${i?ac:fg}">${esc(x)}</text>`).join('')}${MOT[w.cv?.m]||MOT.lines}<text x="26" y="270" font-family="Plus Jakarta Sans,sans-serif" font-size="8.5" letter-spacing="1.8" fill="${fg}" opacity=".7">${esc(tag.slice(0,30))}</text></svg>`}
+const cov=(w,wd,h)=>`<div class="cf" style="width:${wd}px;height:${h}px">${cover(w)}</div>`;
+const GEN=['Tout','Romans','Nouvelles','Poésie','Lettres','BD'],FS=[.9,1,1.15,1.3];
 
-/* Scènes de planche BD */
-const SCN={
-sea:'<rect width="180" height="120" fill="#2C3A47"/><circle cx="130" cy="34" r="14" fill="#E3C391" opacity=".8"/><path d="M0 84Q45 66 90 82T180 76V120H0Z" fill="#13191F"/>',
-island:'<rect width="180" height="120" fill="#EFEAE0"/><path d="M20 100L76 52 150 100Z" fill="#222A31"/><circle cx="116" cy="40" r="12" fill="#B9382C" opacity=".85"/>',
-door:'<rect width="180" height="120" fill="#222830"/><rect x="62" y="22" width="56" height="84" rx="3" fill="#3B4954"/><rect x="70" y="30" width="40" height="68" fill="#2C3A47"/><circle cx="106" cy="66" r="3" fill="#E3C391"/>',
-fog:'<rect width="180" height="120" fill="#C9CFD3"/><rect y="40" width="180" height="16" fill="#E6E9EB" opacity=".8"/><rect y="68" width="180" height="22" fill="#E6E9EB" opacity=".6"/><path d="M0 104L40 80 80 104Z" fill="#4A5963"/>',
-dialog:'<rect width="180" height="120" fill="#222830"/><circle cx="56" cy="62" r="22" fill="#3B4954"/><circle cx="126" cy="66" r="19" fill="#2C3A47"/><path d="M30 120Q56 90 82 120ZM100 120Q126 94 152 120Z" fill="#14181D"/>'};
-const PLN=[3,4,5];
-const PL={
-3:[{t:'sea',w:1,c:'À l’aube, l’île semblait posée sur l’eau.'},{t:'island'},{t:'fog',b:'On n’y sera pas avant midi.'}],
-4:[{t:'fog',c:'Le brouillard monta avant qu’elles ne parlent.'},{t:'door'},{t:'dialog',w:1,b:'Tu as gardé la clé ?'}],
-5:[{t:'island',w:1,c:'Personne n’avait revu la maison depuis l’hiver.'},{t:'door',b:'Elle est restée ouverte.'},{t:'sea'}]};
-function board(pl,sel,link){return `<div class="bdg">${PL[pl].map((p,i)=>{const n=i+1,k=pl+'.'+n;return `<button class="bdp ${p.w?'w':''} ${sel===k?'sel':''}" ${link?`data-href="read/ardoises/${k}"`:`data-act="panel" data-id="${k}"`} aria-label="Planche ${pl}, case ${n}"><span class="bdn">${n}</span><svg viewBox="0 0 180 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCN[p.t]}</svg>${p.b?`<span class="bub">${esc(p.b)}</span>`:''}${p.c?`<span class="cart">${esc(p.c)}</span>`:''}</button>`}).join('')}</div>`}
-
-/* Textes (extraits d'exemple) */
-const TXT={
-jardin:[['h','Chapitre 7 · La lettre'],['p',['Il pleuvait depuis trois jours quand ',['1','elle a ouvert la lettre qu’il n’aurait jamais dû écrire'],', et le silence de la maison a changé. Ce n’était pas un silence de repos : c’était celui des pièces qui retiennent leur souffle.']],['p',['Le papier avait gardé l’odeur du tabac, et ',['3','l’encre, à un endroit, avait coulé'],', comme si la main avait hésité. Hélène lut debout, près de la fenêtre, sans allumer. Dehors, le jardin se noyait sans bruit sous les feuilles mouillées.']],['p',[['2','Il attendait, patient, qu’on veuille bien le regarder'],'. Elle posa la lettre sur le rebord et, pour la première fois depuis l’automne, ouvrit la porte.']]],
-marees:[['h','Poème VI'],['v',[['1','À marée basse, la jetée garde encore\nla mémoire des pas qui n’ont pas fait demi-tour.'],'\nLe sable s’est refermé sur nos noms,\n',['2','et la mer, patiente, n’a rien promis.']]],['v',['Je compte les bateaux comme on compte les jours,\nsans y croire tout à fait,\nen attendant que le vent\nchange de bord.']]],
-lettres:[['k','Le 12 octobre'],['p',['Chère Madeleine,']],['p',['Les premières gelées sont venues cette nuit. J’ai pensé à toi en retirant les géraniums du rebord, et à la façon dont tu disais que ',['1','l’hiver commence toujours par un oubli'],'.']],['p',[['2','Je garde ta clé dans la poche du manteau, au cas où.'],' Dis-moi seulement si la maison tient encore.']],['r','Je t’embrasse,\nLouise']],
-nuit:[['h','I.'],['p',['À trois heures, l’immeuble respirait encore. ',['1','Dans l’escalier, quelqu’un montait sans allumer la minuterie'],', et chaque marche comptait.']],['s',''],['h','II.'],['p',['On a toujours tort de croire que la nuit appartient à ceux qui ne dorment pas. ',['2','Elle appartient à ce qu’on n’ose pas dire avant le jour'],'.']]]};
-
-const BOOKS=[
-{id:'jardin',t:'Le Jardin d’hiver',a:'Élise Marchand',g:'Romans',kind:'prose',fmt:'Feuilleton',n:14,r:1240,an:126,p:55,syn:'Après la mort de son père, Hélène rouvre la maison de famille et y trouve une lettre qui n’aurait jamais dû exister.'},
-{id:'ardoises',t:'L’Île aux ardoises',a:'Marc Lenoir',g:'BD',kind:'bd',fmt:'Planche à planche',n:9,r:540,an:33,p:40,syn:'Deux sœurs reviennent sur une île de l’Atlantique chercher la clé d’une maison fermée depuis l’hiver.'},
-{id:'marees',t:'Marées',a:'Anaïs Roche',g:'Poésie',kind:'prose',fmt:'Recueil court',n:30,r:410,an:52,p:0,syn:'Trente poèmes courts sur la jetée, le départ et ce que la mer garde.'},
-{id:'lettres',t:'Lettres d’octobre',a:'Salomé Diard',g:'Lettres',kind:'prose',fmt:'Épistolaire',n:12,r:290,an:24,p:0,syn:'Une correspondance d’automne entre deux amies que la distance n’a pas séparées.'},
-{id:'nuit',t:'Nuit blanche',a:'Paul Verdier',g:'Nouvelles',kind:'prose',fmt:'Recueil court',n:22,r:860,an:74,p:100,syn:'Huit nouvelles qui se passent entre minuit et l’aube.'}];
-const CLUBS=[
-{id:'veilleurs',n:'Les Veilleurs',b:'jardin',m:48,next:'Jeudi 20 h · chapitres 7 à 9',q:'Hélène aurait-elle dû ouvrir la lettre ?',mem:[['Nina',9],['Hugo',7],['Inès',6]]},
-{id:'trait',n:'Cercle du trait',b:'ardoises',m:34,next:'Samedi 17 h · planche 4',q:'Que raconte le silence de la planche 4 ?',mem:[['Marc',5],['Camille',4],['Léa',3]]}];
-const POSTS=[
-{id:'p1',who:'Nina Laurent',ini:'NL',sub:'Le Jardin d’hiver · chapitre 7',type:'quote',q:'Elle a ouvert la lettre qu’il n’aurait jamais dû écrire, et le silence de la maison a changé.',book:'jardin',pid:'1',likes:24,cap:'Ce passage fait basculer tout le début du roman en une seule phrase.'},
-{id:'p2',who:'Marc Lenoir',ini:'ML',role:'Auteur BD',sub:'L’Île aux ardoises · planche 4',type:'bd',book:'ardoises',likes:41,cap:'Travail de cadrage sur la montée du brouillard avant le dialogue.'},
-{id:'p3',who:'Anaïs Roche',ini:'AR',role:'Poétesse',sub:'Marées · poème VI',type:'quote',q:'À marée basse, la jetée garde encore la mémoire des pas qui n’ont pas fait demi-tour.',book:'marees',pid:'1',likes:32,cap:'Un poème né d’une promenade d’hiver au bord de l’eau.'}];
-const RDS=[['NL','Nina','read/jardin',0],['ML','Marc','read/ardoises',0],['AR','Anaïs','read/marees',0],['CM','Camille','explore',1]];
-const ACT=[['CM','<strong>Camille Martin</strong> a répondu à ta note dans <em>Le Jardin d’hiver</em>','read/jardin/1','il y a 12 min'],['ML','<strong>Marc Lenoir</strong> a commenté la case 2 de la planche 4','read/ardoises/4.2','il y a 3 h'],['LV','Les Veilleurs : nouvelle question de la semaine','clubs','hier'],['AR','<strong>Anaïs Roche</strong> a publié le poème VI de <em>Marées</em>','read/marees/1','lundi']];
-const GEN=['Tout','Romans','BD','Poésie','Lettres','Nouvelles'],FS=[.9,1,1.15,1.3];
-
-/* État (sauvegardé dans le navigateur si possible) */
-const ME='Kéliann Mauger',LSK='libris-v3';
-let S={liked:{},saved:{},follow:{},joined:{veilleurs:1},shelf:{jardin:'cours',ardoises:'cours',marees:'lire',lettres:'lire',nuit:'lu'},unread:2,lt:'cours',g:'Tout',q:'',posts:[],fs:1,focus:false,sel:'1',selB:'',pl:4,rep:null,lh:'',
-notes:{'jardin:1':[{u:'Camille Martin',t:'J’ai relu cette phrase trois fois. On sent toute l’hésitation.',r:[{u:'Élise Marchand',a:1,t:'Merci Camille, c’est la ligne que j’ai le plus retravaillée.'}]}],'jardin:2':[{u:'Hugo Bernard',t:'Belle image du jardin qui attend sous la pluie.',r:[]}],'jardin:3':[{u:'Inès Leroy',t:'L’encre qui a coulé : un détail magnifique.',r:[]}],'ardoises:3.1':[{u:'Camille Martin',t:'Le grand plan large installe tout de suite l’isolement de l’île.',r:[]}],'ardoises:4.2':[{u:'Marc Lenoir',a:1,t:'J’ai volontairement laissé peu de texte pour que le regard s’arrête sur la porte.',r:[]}],'ardoises:4.3':[{u:'Hugo Bernard',t:'La case basse resserre l’attention juste avant la suite.',r:[]}],'marees:1':[{u:'Nina Laurent',t:'« N’ont pas fait demi-tour » : toute la nostalgie tient là.',r:[]}]}};
+/* État : le réseau démarre vide, tout est créé par les utilisateurs (sauvegarde dans le navigateur) */
+const LSK='libris-v4',TMP=['lh','rep','arm','edit'];let WIPED=false;
+let S={me:null,works:[],posts:[],clubs:[],notes:{},act:[],liked:{},follow:{},joined:{},shelf:{},pos:{},lt:'cours',g:'Tout',q:'',fs:1,focus:false,sel:'',selB:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){}
-const keep=()=>{try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}};
-const notify=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(notify._t);notify._t=setTimeout(()=>t.classList.remove('on'),2000)};
-const bk=id=>BOOKS.find(b=>b.id===id);
-let CB='jardin';
+S.lh='';S.rep=null;S.arm='';S.edit=false;
+const notify=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(notify._t);notify._t=setTimeout(()=>t.classList.remove('on'),2200)};
+const keep=()=>{if(WIPED)return true;try{const o={...S};TMP.forEach(k=>delete o[k]);localStorage.setItem(LSK,JSON.stringify(o));return true}catch(e){notify('Stockage du navigateur plein : rien n’a été enregistré');return false}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const me=()=>S.me?S.me.n:'',myId=()=>S.me?S.me.id:'';
+const ini=n=>String(n).trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()||'?';
+const pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+const wk=id=>S.works.find(w=>w.id===id);
+const secN=w=>w.kind==='bd'?'Planche':'Chapitre';
+const cnt=L=>(L||[]).reduce((a,n)=>a+1+n.r.length,0);
+const prog=w=>w.s.length&&S.pos[w.id]!=null?Math.round((S.pos[w.id]+1)/w.s.length*100):0;
+const RT=new Intl.RelativeTimeFormat('fr',{numeric:'auto'});
+const ago=t=>{const s=Math.round((Date.now()-t)/1000);if(s<45)return'à l’instant';const U=[['minute',60],['hour',3600],['day',86400],['week',604800],['month',2629800],['year',31557600]];let u=U[0];for(const x of U)if(s>=x[1])u=x;return RT.format(-Math.floor(s/u[1]),u[0])};
+const log=(t,h)=>{S.act.unshift({t,h,d:Date.now()});if(S.act.length>60)S.act.length=60};
+const empty=(t,x,b='')=>`<div class="folio"><div class="ht">${t}</div><p class="mut" style="margin:6px 0 ${b?14:0}px;font-size:14px">${x}</p>${b?`<div style="display:flex;gap:8px;flex-wrap:wrap">${b}</div>`:''}</div>`;
+const nf=sel=>{$(sel).innerHTML=empty('Œuvre introuvable','Elle a peut-être été supprimée.','<button class="bi" data-href="explore">Retour au catalogue</button>')};
 
 /* Navigation */
-const NAV=[['feed','Accueil','feed'],['explore','Catalogue','explore'],['bd','Planche BD','read/ardoises','mh'],['clubs','Cercles','clubs'],['activity','Activité','activity','mh'],['library','Bibliothèque','library'],['profile','Profil','profile']];
-$('#rail').innerHTML=`<a class="wm" href="#feed"><b>Libris</b><i></i></a><nav class="nl">${NAV.map(([v,l,h,c=''])=>`<button class="ni ${c}" data-v="${v}" data-href="${h}" aria-label="${l}">${ic(v)}<span class="nt">${l}</span>${v==='activity'?'<span class="dotb" id="dotb"></span>':''}</button>`).join('')}</nav><button class="bw" id="openDlg">${ic('pen')}<span>Noter un extrait</span></button>`;
-$('#mtop').innerHTML=`<span>Libris<span style="color:var(--v)">.</span></span><div><button class="bo" data-href="activity">Activité</button><button class="bo" id="openDlgM">Noter</button></div>`;
-const VIEWS=['feed','explore','book','read','clubs','activity','library','profile'],ALIAS={reader:'read/jardin',bd:'read/ardoises'};
+const NAV=[['feed','Accueil','feed'],['explore','Catalogue','explore'],['write','Publier','write'],['clubs','Cercles','clubs'],['activity','Activité','activity','mh'],['library','Bibliothèque','library'],['profile','Profil','profile']];
+$('#rail').innerHTML=`<a class="wm" href="#feed"><b>Libris</b><i></i></a><nav class="nl">${NAV.map(([v,l,h,c=''])=>`<button class="ni ${c}" data-v="${v}" data-href="${h}" aria-label="${l}">${ic(v)}<span class="nt">${l}</span></button>`).join('')}</nav><button class="bw" data-act="dlg">${ic('pen')}<span>Partager un extrait</span></button>`;
+$('#mtop').innerHTML=`<span>Libris<span style="color:var(--v)">.</span></span><div><button class="bo" data-href="write">Publier</button><button class="bo" data-act="dlg">Extrait</button></div>`;
+const VIEWS=['feed','explore','book','read','write','clubs','activity','library','profile'];
 
-/* Vues */
+/* Fil */
 function renderPost(p){
-  const b=bk(p.book),n=p.likes+(S.liked[p.id]?1:0);let body='';
-  if(p.type==='quote')body=`<div class="folio"><div class="lab" style="margin-bottom:14px">${b?esc(b.fmt)+' · '+esc(b.g):'Note personnelle'}</div><blockquote class="fq" style="margin:0">« <mark data-n="0" style="cursor:default">${esc(p.q)}</mark> »</blockquote><div class="ff">${b?`<div class="br">${cov(b.id,30,44)}<div><div style="font-weight:600;font-size:13px">${esc(b.t)}</div><div class="mut">${esc(b.a)}</div></div></div><button class="bo" data-href="read/${b.id}/${p.pid}">Lire la page</button>`:'<span class="mut">Publié par toi</span>'}</div></div>`;
-  if(p.type==='bd')body=`<div class="bdb"><div class="lab" style="padding-bottom:10px">Planche 4 · cliquer une case pour annoter</div>${board(4,null,true)}<div class="ff"><span class="mut">${esc(b.a)}</span><button class="bo" data-href="read/ardoises/4.1">Ouvrir la planche</button></div></div>`;
-  return `<article class="entry"><div class="eh"><div class="ea"><span class="mono">${p.ini}</span><div><span class="at">${esc(p.who)}${p.role?`<span class="role">${p.role}</span>`:''}</span><span class="ec">${esc(p.sub)}</span></div></div>${p.who===ME?'':`<button class="fl ${S.follow[p.who]?'act':''}" data-act="follow" data-id="${esc(p.who)}">${S.follow[p.who]?'Suivi':'Suivre'}</button>`}</div>${body}
-<div class="act"><div style="display:flex;gap:4px"><button class="ia ${S.liked[p.id]?'liked':''}" data-act="like" data-id="${p.id}" aria-pressed="${!!S.liked[p.id]}">${ic('heart')}<span>${n}</span></button><button class="ia" data-href="${p.type==='bd'?'read/ardoises/4.1':b?'read/'+b.id+'/'+p.pid:'library'}">${ic('comment')}<span>Annoter</span></button></div><button class="ia ${S.saved[p.id]?'saved':''}" data-act="save" data-id="${p.id}" aria-pressed="${!!S.saved[p.id]}">${ic('save')}<span>${S.saved[p.id]?'Dans ma pile':'Garder'}</span></button></div>
-${p.cap?`<div class="cap"><strong>${esc(p.who)}</strong> — ${esc(p.cap)}</div>`:''}</article>`}
-function rFeed(){$('#v-feed').innerHTML=`<div class="rn">${RDS.map(([i,n,h,s])=>`<button class="rb" data-href="${h}"><div class="rr ${s?'seen':''}"><span class="mono">${i}</span></div>${n}</button>`).join('')}</div>`+[...S.posts,...POSTS].map(renderPost).join('')}
-function rGrid(){const q=S.q.trim().toLowerCase(),L=BOOKS.filter(b=>(S.g==='Tout'||b.g===S.g)&&(b.t+' '+b.a+' '+b.fmt).toLowerCase().includes(q));
-  $('#grid').innerHTML=L.length?L.map(b=>`<button class="bt" data-href="book/${b.id}"><div class="cw">${cover(b.id)}</div><div><div class="btt">${esc(b.t)}</div><div class="mut">${esc(b.a)} · ${esc(b.fmt)}</div></div></button>`).join(''):'<p class="em" style="grid-column:1/-1">Aucun ouvrage ne correspond. Essaie un autre titre ou un autre format.</p>'}
-function rExplore(){$('#v-explore').innerHTML=`<input class="sb" id="q" type="search" placeholder="Rechercher un titre, un auteur, un format…" aria-label="Rechercher" value="${esc(S.q)}"><div class="pills">${GEN.map(g=>`<button class="pill ${S.g===g?'on':''}" data-act="genre" data-id="${g}">${g}</button>`).join('')}</div><div class="cg" id="grid"></div>`;
-  $('#q').oninput=e=>{S.q=e.target.value;rGrid()};rGrid()}
-function rBook(id){const b=bk(id)||BOOKS[0],sh=S.shelf[b.id];
-  $('#v-book').innerHTML=`<div><button class="bo" data-href="explore">← Catalogue</button></div><div style="display:flex;gap:20px;align-items:center">${cov(b.id,118,176)}<div><div class="mut" style="margin-bottom:4px">${esc(b.g)} · ${esc(b.fmt)}</div><h1 style="margin-bottom:6px">${esc(b.t)}</h1><div style="color:var(--ink2);margin-bottom:8px">${esc(b.a)}</div><div class="mut">${b.r.toLocaleString('fr-FR')} lecteurs · ${b.an} annotations</div></div></div><p style="margin:0;font:400 17px/1.6 Newsreader,Georgia,serif;color:var(--ink2)">${esc(b.syn)}</p>
-<div class="sg2" role="group" aria-label="Ma liste">${[['lire','À lire'],['cours','En cours'],['lu','Lu']].map(([v,l])=>`<button class="${sh===v?'on':''}" data-act="shelf" data-id="${b.id}" data-val="${v}">${l}</button>`).join('')}</div><div><button class="bi" data-href="read/${b.id}">${sh==='cours'?'Reprendre la lecture':'Ouvrir la lecture'}</button></div>`}
-const nn=p=>(S.notes[CB+':'+p]||[]).reduce((a,n)=>a+1+n.r.length,0);
-const seg=s=>typeof s==='string'?esc(s).replace(/\n/g,'<br>'):`<mark data-p="${s[0]}" data-n="${nn(s[0])}" tabindex="0" role="button" class="${S.sel===s[0]?'on':''}">${esc(s[1]).replace(/\n/g,'<br>')}</mark>`;
-const blk=([t,c])=>t==='h'?`<h3 class="bh">${esc(c)}</h3>`:t==='p'?`<p>${c.map(seg).join('')}</p>`:t==='v'?`<p class="vs">${c.map(seg).join('')}</p>`:t==='k'?`<p class="kk">${esc(c)}</p>`:t==='r'?`<p class="sg">${esc(c).replace(/\n/g,'<br>')}</p>`:'<hr class="sp">';
-function rRead(id,a2){
-  const b=bk(id)||BOOKS[0],bd=b.kind==='bd';CB=b.id;
-  if(!S.shelf[b.id]){S.shelf[b.id]='cours';keep();notify('Ajouté à « En cours »')}
-  if(a2)S.sel=a2;else if(S.selB!==b.id)S.sel=bd?'4.1':'1';
-  if(bd&&!/^\d\.\d$/.test(S.sel))S.sel='4.1';if(!bd&&S.sel.includes('.'))S.sel='1';
-  S.selB=b.id;if(bd)S.pl=+S.sel.split('.')[0];
-  const key=b.id+':'+S.sel,L=S.notes[key]||[],i=PLN.indexOf(S.pl);
-  const lbl=bd?`Planche ${S.pl} · case ${S.sel.split('.')[1]}`:`Passage ${S.sel}`;
-  $('#v-read').innerHTML=`<div class="rh"><button class="bo" data-href="${bd?'explore':'feed'}">← Retour</button><div><div class="ht">${esc(b.t)}</div><div class="hs">${esc(b.a)} · ${esc(b.fmt)}</div></div></div>`+
-  (bd?`<div class="pn"><button class="bo" data-act="pl" data-id="-1" ${i<1?'disabled':''}>← Planche ${PLN[i-1]||''}</button><strong>Planche ${S.pl} sur ${PLN.join(' · ')}</strong><button class="bo" data-act="pl" data-id="1" ${i>PLN.length-2?'disabled':''}>Planche ${PLN[i+1]||''} →</button></div><div class="bdb">${board(S.pl,S.sel)}</div>`:
-  `<div class="tb"><button class="bo" data-act="fs" data-id="-1" aria-label="Réduire le texte">A−</button><button class="bo" data-act="fs" data-id="1" aria-label="Agrandir le texte">A+</button><button class="bo" data-act="focus">${S.focus?'Quitter la lecture épurée':'Lecture épurée'}</button></div><div class="sheet" style="--fs:${FS[S.fs]}">${TXT[b.id].map(blk).join('')}</div>`)+
-  `<div class="mb"><div class="lab" style="margin-bottom:6px">Dans la marge · ${lbl} (${L.reduce((a,n)=>a+1+n.r.length,0)})</div>${L.map((n,k)=>`<div class="mn"><strong>${esc(n.u)}</strong>${n.a?' <span class="role">Auteur·e</span>':''}<div style="color:var(--ink2);margin-top:3px">${esc(n.t)}</div>${n.r.map(r=>`<div class="rp"><strong>${esc(r.u)}</strong>${r.a?' <span class="role">Auteur·e</span>':''}<div style="color:var(--ink2)">${esc(r.t)}</div></div>`).join('')}${S.rep===k?`<form class="if" id="rf"><input id="ri" placeholder="Répondre à ${esc(n.u.split(' ')[0])}…" aria-label="Ta réponse" required><button class="bi">Envoyer</button></form>`:`<button class="ln" data-act="reply" data-id="${k}">Répondre à ${esc(n.u.split(' ')[0])}</button>`}</div>`).join('')||'<p class="em">Aucune note ici pour l’instant. Écris la première.</p>'}<form class="if" id="nf"><input id="ni" placeholder="Écrire une note dans la marge…" aria-label="Ta note" required><button class="bi">Annoter</button></form></div>`;
-  $('#nf').onsubmit=e=>{e.preventDefault();const v=$('#ni').value.trim();if(!v)return;(S.notes[key]=S.notes[key]||[]).push({u:ME,t:v,r:[]});keep();rRead(id);notify('Note ajoutée')};
-  const rf=$('#rf');if(rf)rf.onsubmit=e=>{e.preventDefault();const v=$('#ri').value.trim();if(!v)return;L[S.rep].r.push({u:ME,t:v});S.rep=null;keep();rRead(id);notify('Réponse envoyée')};
-}
-function rClubs(){$('#v-clubs').innerHTML='<h1>Cercles de lecture</h1>'+CLUBS.map(k=>{const b=bk(k.b),j=S.joined[k.id],u=b.kind==='bd'?'planche':'ch.',avg=k.mem.reduce((a,m)=>a+m[1],0)/k.mem.length,pc=Math.round(avg/b.n*100);
-  return `<div class="lc" style="align-items:flex-start">${cov(b.id,64,96)}<div class="col"><strong>${esc(k.n)}</strong><span class="mut">Lecture : <em>${esc(b.t)}</em> · ${k.m+(j?1:0)} membres</span><div class="pt"><i style="width:${pc}%"></i></div><span class="mut">Avancement collectif : ${pc} % · ${esc(k.next)}</span><div class="chips">${k.mem.map(m=>`<span class="chip">${m[0]} · ${u} ${m[1]}</span>`).join('')}</div><div class="q">Question de la semaine : ${esc(k.q)}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="${j?'bo':'bi'}" data-act="join" data-id="${k.id}">${j?'Quitter':'Rejoindre'}</button><button class="bo" data-href="read/${b.id}">Ouvrir la lecture</button></div></div></div>`}).join('')}
-function rActivity(){const u=S.unread;S.unread=0;keep();$('#v-activity').innerHTML='<h1>Activité</h1>'+ACT.map(([i,t,h,d],n)=>`<button class="lc" style="text-align:left;width:100%" data-href="${h}"><span class="mono">${i}</span><div class="col"><span>${t}</span><span class="mut">${d}</span></div>${n<u?'<span class="dotb" style="position:static" aria-label="Nouveau"></span>':''}</button>`).join('')}
-function rLibrary(){const T=[['cours','En cours'],['lire','À lire'],['lu','Lus']],L=BOOKS.filter(b=>S.shelf[b.id]===S.lt);
-  $('#v-library').innerHTML=`<h1>Bibliothèque</h1><div class="sg2">${T.map(([v,l])=>`<button class="${S.lt===v?'on':''}" data-act="lt" data-id="${v}">${l} (${BOOKS.filter(b=>S.shelf[b.id]===v).length})</button>`).join('')}</div>`+
-  (L.map(b=>`<div class="lc">${cov(b.id,56,84)}<div class="col"><strong>${esc(b.t)}</strong><span class="mut">${esc(b.a)} · ${esc(b.fmt)}</span>${S.lt==='cours'?`<div class="pt"><i style="width:${b.p}%"></i></div><span class="mut">Étape ${Math.round(b.n*b.p/100)} sur ${b.n}</span>`:''}</div><button class="bo" data-href="${S.lt==='cours'?'read/'+b.id:'book/'+b.id}">${S.lt==='cours'?'Reprendre':'Ouvrir'}</button></div>`).join('')||'<p class="em">Rien ici pour l’instant. Ajoute un ouvrage depuis le catalogue.</p>')}
-function rProfile(){const mine=BOOKS.filter(b=>S.shelf[b.id]),nt=Object.values(S.notes).flat().reduce((a,n)=>a+(n.u===ME)+n.r.filter(r=>r.u===ME).length,0);
-  $('#v-profile').innerHTML=`<div style="display:flex;gap:18px;align-items:center"><span class="mono lg">KM</span><div><h1>${ME}</h1><div class="mut" style="margin-top:4px">${mine.length} ouvrages · ${nt} notes · ${Object.keys(S.joined).filter(k=>S.joined[k]).length} cercle actif · ${S.posts.length} extrait${S.posts.length>1?'s':''}</div></div></div><div class="lab">Ma pile de lecture</div><div class="cg">${mine.map(b=>`<button class="bt" data-href="book/${b.id}"><div class="cw">${cover(b.id)}</div><div><div class="btt">${esc(b.t)}</div><div class="mut">${esc(b.a)}</div></div></button>`).join('')||'<p class="em">Ta pile est vide.</p>'}</div>`+(S.posts.length?`<div class="lab">Mes extraits</div>`+S.posts.map(p=>`<div class="folio"><p class="fq" style="margin:0;font-size:18px">« ${esc(p.q)} »</p></div>`).join(''):'')}
-function rSide(){const j=CLUBS.find(k=>S.joined[k.id]);$('#side').innerHTML=`<div class="sr"><div style="display:flex;align-items:center;gap:10px"><span class="mono">KM</span><div><div style="font-weight:600;font-size:13.5px">${ME}</div><div class="mut">Romans · BD · Poésie</div></div></div><button class="fl" data-href="profile">Profil</button></div>${j?`<div class="cd"><div class="lab" style="margin-bottom:6px">Prochain rendez-vous</div><strong>${esc(j.n)}</strong><div class="mut">${esc(j.next)}</div><div class="q">${esc(j.q)}</div></div>`:''}<div class="cd"><div class="lab" style="margin-bottom:6px">Formats sur Libris</div><div style="font-size:13px;color:var(--ink2)">Feuilletons de roman, planches de BD annotables, poèmes, correspondances et nouvelles.</div></div>`}
+  const w=wk(p.w),lk=S.liked[p.id];let body='',sub='';
+  if(p.type==='pub'){if(!w||!w.s[p.sec])return'';const s=w.s[p.sec],first=p.sec===0,bd=w.kind==='bd';
+    sub=first?(bd?'a publié une BD':'a publié une œuvre'):`a ajouté ${bd?'la planche':'le chapitre'} ${p.sec+1}`;
+    body=`<div class="folio"><div class="br" style="align-items:flex-start;gap:16px">${cov(w,76,114)}<div class="col"><div class="lab">${esc(w.g)}${w.fmt?' · '+esc(w.fmt):''}</div><div class="btt" style="font-size:20px">${esc(w.t)}</div><span class="mut">${esc(w.a)}${s.t?' · '+esc(s.t):''}</span>${first&&w.syn?`<p style="margin:6px 0 0;color:var(--ink2)">${esc(w.syn)}</p>`:''}</div></div>${bd?`<div style="margin-top:16px">${board(w,p.sec,null,true)}</div>`:''}<div class="ff"><span class="mut">${pl(w.s.length,secN(w).toLowerCase())}</span><button class="bo" data-href="read/${w.id}/${p.sec}.0">${first?'Commencer la lecture':'Lire la suite'}</button></div></div>`}
+  else{sub=w?`${esc(w.t)} · ${secN(w).toLowerCase()} ${+String(p.sel||'0').split('.')[0]+1}`:'extrait partagé';
+    body=`<div class="folio"><div class="lab" style="margin-bottom:14px">${w?esc(w.g):'Extrait'}</div><blockquote class="fq" style="margin:0">« ${esc(p.q).replace(/\n/g,'<br>')} »</blockquote>${w?`<div class="ff"><div class="br">${cov(w,30,44)}<div><div style="font-weight:600;font-size:13px">${esc(w.t)}</div><div class="mut">${esc(w.a)}</div></div></div><button class="bo" data-href="read/${w.id}/${p.sel||'0.0'}">Lire la page</button></div>`:''}</div>`}
+  const mine=p.by===myId(),go=w?`read/${w.id}/${p.sel||p.sec+'.0'}`:'';
+  return `<article class="entry"><div class="eh"><div class="ea"><span class="mono">${esc(ini(p.who))}</span><div><span class="at">${esc(p.who)}</span><span class="ec">${sub} · ${ago(p.d)}</span></div></div>${mine?(p.type==='quote'?`<button class="fl" data-act="delpost" data-id="${p.id}">${S.arm===p.id?'Confirmer':'Retirer'}</button>`:''):`<button class="fl ${S.follow[p.by]?'act':''}" data-act="follow" data-id="${esc(p.by)}">${S.follow[p.by]?'Suivi':'Suivre'}</button>`}</div>${body}
+<div class="act"><div style="display:flex;gap:4px"><button class="ia ${lk?'liked':''}" data-act="like" data-id="${p.id}" aria-pressed="${!!lk}">${ic('heart')}<span>${lk?1:0}</span></button>${go?`<button class="ia" data-href="${go}">${ic('comment')}<span>Annoter</span></button>`:''}</div>${w?`<button class="ia ${S.shelf[w.id]?'saved':''}" data-act="keep" data-id="${w.id}" aria-pressed="${!!S.shelf[w.id]}">${ic('save')}<span>${S.shelf[w.id]?'Dans ma bibliothèque':'Garder'}</span></button>`:''}</div></article>`}
+function rFeed(){const A=[...new Map(S.works.map(w=>[w.a,w])).keys()].slice(0,12),P=S.posts.slice().sort((a,b)=>b.d-a.d).map(renderPost).filter(Boolean);
+  $('#v-feed').innerHTML=(A.length?`<div class="rn">${A.map(a=>`<button class="rb" data-act="author" data-id="${esc(a)}"><div class="rr"><span class="mono">${esc(ini(a))}</span></div>${esc(a.split(' ')[0])}</button>`).join('')}</div>`:'')+
+  (P.length?P.join(''):empty('Le fil est encore vide','Libris se remplit avec ce que lecteurs et auteurs y déposent. Publie un premier texte ou une BD, ou partage un extrait qui t’a marqué.','<button class="bi" data-href="write">Publier une œuvre</button><button class="bo" data-act="dlg">Partager un extrait</button>'))}
 
-const ROUTES={feed:rFeed,explore:rExplore,book:rBook,read:rRead,clubs:rClubs,activity:rActivity,library:rLibrary,profile:rProfile};
+/* Catalogue et fiche */
+function rGrid(){const q=S.q.trim().toLowerCase(),L=S.works.filter(w=>(S.g==='Tout'||w.g===S.g)&&(w.t+' '+w.a+' '+w.fmt).toLowerCase().includes(q));
+  $('#grid').innerHTML=L.length?L.map(w=>`<button class="bt" data-href="book/${w.id}"><div class="cw">${cover(w)}</div><div><div class="btt">${esc(w.t)}</div><div class="mut">${esc(w.a)}${w.fmt?' · '+esc(w.fmt):''}</div></div></button>`).join(''):'<p class="em" style="grid-column:1/-1">Aucune œuvre ne correspond. Essaie un autre titre ou un autre genre.</p>'}
+function rExplore(){if(!S.works.length){$('#v-explore').innerHTML='<h1>Catalogue</h1>'+empty('Aucune œuvre pour l’instant','Le catalogue regroupera les romans, nouvelles, poèmes, lettres et BD publiés sur Libris.','<button class="bi" data-href="write">Publier la première</button>');return}
+  $('#v-explore').innerHTML=`<input class="sb" id="q" type="search" placeholder="Rechercher un titre, un auteur, un format…" aria-label="Rechercher" value="${esc(S.q)}"><div class="pills">${GEN.map(g=>`<button class="pill ${S.g===g?'on':''}" data-act="genre" data-id="${g}">${g}</button>`).join('')}</div><div class="cg" id="grid"></div>`;
+  $('#q').oninput=e=>{S.q=e.target.value;rGrid()};rGrid()}
+function rBook(id){const w=wk(id);if(!w)return nf('#v-book');const sh=S.shelf[w.id],mine=w.by===myId(),nt=Object.keys(S.notes).filter(k=>k.startsWith(w.id+':')).reduce((a,k)=>a+cnt(S.notes[k]),0),st=S.pos[w.id]!=null;
+  $('#v-book').innerHTML=`<div><button class="bo" data-href="explore">← Catalogue</button></div><div style="display:flex;gap:20px;align-items:center">${cov(w,118,176)}<div><div class="mut" style="margin-bottom:4px">${esc(w.g)}${w.fmt?' · '+esc(w.fmt):''}</div><h1 style="margin-bottom:6px">${esc(w.t)}</h1><div style="color:var(--ink2);margin-bottom:8px">${esc(w.a)}</div><div class="mut">${pl(w.s.length,secN(w).toLowerCase())} · ${pl(nt,'annotation')} · publié ${ago(w.d)}</div></div></div>${w.syn?`<p style="margin:0;font:400 17px/1.6 Newsreader,Georgia,serif;color:var(--ink2)">${esc(w.syn)}</p>`:''}
+<div class="sg2" role="group" aria-label="Ma liste">${[['lire','À lire'],['cours','En cours'],['lu','Lu']].map(([v,l])=>`<button class="${sh===v?'on':''}" data-act="shelf" data-id="${w.id}" data-val="${v}">${l}</button>`).join('')}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bi" data-href="read/${w.id}/${S.pos[w.id]||0}.0">${st?'Reprendre la lecture':'Commencer la lecture'}</button>${mine?`<button class="bo" data-href="write/${w.id}">Ajouter ${w.kind==='bd'?'une planche':'un chapitre'}</button><button class="bo" data-act="delwork" data-id="${w.id}">${S.arm===w.id?'Confirmer la suppression':'Supprimer'}</button>`:''}</div>
+<div><div class="lab" style="margin-bottom:8px">Sommaire</div>${w.s.map((s,i)=>`<button class="lc" style="width:100%;text-align:left;margin-bottom:8px" data-href="read/${w.id}/${i}.0"><div class="col"><strong>${secN(w)} ${i+1}${s.t?' · '+esc(s.t):''}</strong><span class="mut">${w.kind==='bd'?pl(s.b.length,'case'):pl(s.b.length,'paragraphe')}</span></div></button>`).join('')}</div>`}
+
+/* Lecture et annotation */
+function board(w,c,sel,link){const im=w.s[c]?.b||[];return `<div class="bdg">${im.map((src,i)=>{const k=c+'.'+i,n=cnt(S.notes[w.id+':'+k]);return `<button class="bdp im ${im.length===1||(i===im.length-1&&im.length%2)?'w':''} ${sel===k?'sel':''}" ${link?`data-href="read/${w.id}/${k}"`:`data-act="panel" data-id="${k}"`} aria-label="Planche ${c+1}, case ${i+1}"><span class="bdn">${i+1}</span>${n?`<span class="bdc">${n}</span>`:''}<img src="${src}" alt=""></button>`}).join('')}</div>`}
+function rRead(id,a2){
+  const w=wk(id);if(!w||!w.s.length)return nf('#v-read');const bd=w.kind==='bd',L=w.s;
+  if(!S.shelf[w.id]){S.shelf[w.id]='cours';notify('Ajouté à « En cours »')}
+  if(a2&&/^\d+\.\d+$/.test(a2))S.sel=a2;else if(S.selB!==w.id||!/^\d+\.\d+$/.test(S.sel))S.sel=(S.pos[w.id]||0)+'.0';
+  let [c,k]=S.sel.split('.').map(Number);if(c>=L.length){c=L.length-1;k=0}if(k>=L[c].b.length)k=0;
+  S.sel=c+'.'+k;S.selB=w.id;S.pos[w.id]=c;keep();
+  const key=w.id+':'+S.sel,N=S.notes[key]||[],sec=L[c],lbl=bd?`Planche ${c+1} · case ${k+1}`:`${secN(w)} ${c+1} · paragraphe ${k+1}`;
+  $('#v-read').innerHTML=`<div class="rh"><button class="bo" data-href="book/${w.id}">← Fiche</button><div><div class="ht">${esc(w.t)}</div><div class="hs">${esc(w.a)}${w.fmt?' · '+esc(w.fmt):''}</div></div></div>
+<div class="pn"><button class="bo" data-href="read/${w.id}/${c-1}.0" ${c<1?'disabled':''}>←<span class="hm">&nbsp;Précédent</span></button><strong style="text-align:center">${secN(w)} ${c+1} sur ${L.length}${sec.t?`<span class="mut" style="display:block;font-weight:400">${esc(sec.t)}</span>`:''}</strong><button class="bo" data-href="read/${w.id}/${c+1}.0" ${c>=L.length-1?'disabled':''}><span class="hm">Suivant&nbsp;</span>→</button></div>`+
+  (bd?`<div class="bdb"><div class="lab" style="padding-bottom:10px">Clique une case pour l’annoter</div>${board(w,c,S.sel)}</div>`:
+  `<div class="tb"><button class="bo" data-act="fs" data-id="-1" aria-label="Réduire le texte">A−</button><button class="bo" data-act="fs" data-id="1" aria-label="Agrandir le texte">A+</button><button class="bo" data-act="focus">${S.focus?'Quitter la lecture épurée':'Lecture épurée'}</button></div><div class="sheet" style="--fs:${FS[S.fs]}">${sec.t?`<h3 class="bh">${esc(sec.t)}</h3>`:''}${sec.b.map((t,i)=>{const kk=c+'.'+i;return `<p class="pa ${S.sel===kk?'on':''}" data-p="${kk}" data-n="${cnt(S.notes[w.id+':'+kk])}" tabindex="0" role="button" aria-label="Paragraphe ${i+1}, ouvrir les notes">${esc(t)}</p>`}).join('')}</div>`)+
+  `<div class="mb"><div class="hr" style="margin-bottom:6px"><div class="lab">Dans la marge · ${lbl} (${cnt(N)})</div>${bd?'':'<button class="ln" data-act="share">Partager ce passage</button>'}</div>${N.map((n,j)=>{const au=x=>x.by===w.by?' <span class="role">Auteur·e</span>':'';return `<div class="mn"><strong>${esc(n.u)}</strong>${au(n)} <span class="mut">${n.d?ago(n.d):''}</span><div style="color:var(--ink2);margin-top:3px">${esc(n.t)}</div>${n.r.map(r=>`<div class="rp"><strong>${esc(r.u)}</strong>${au(r)}<div style="color:var(--ink2)">${esc(r.t)}</div></div>`).join('')}${S.rep===j?`<form class="if" id="rf"><input id="ri" placeholder="Répondre à ${esc(n.u.split(' ')[0])}…" aria-label="Ta réponse" required maxlength="500"><button class="bi">Envoyer</button></form>`:`<button class="ln" data-act="reply" data-id="${j}">Répondre à ${esc(n.u.split(' ')[0])}</button>`}</div>`}).join('')||'<p class="em">Aucune note ici pour l’instant. Écris la première.</p>'}<form class="if" id="nf"><input id="ni" placeholder="Écrire une note dans la marge…" aria-label="Ta note" required maxlength="500"><button class="bi">Annoter</button></form></div>`;
+  $('#nf').onsubmit=e=>{e.preventDefault();const v=$('#ni').value.trim();if(!v)return;(S.notes[key]=S.notes[key]||[]).push({u:me(),by:myId(),t:v,r:[],d:Date.now()});log(`Note sur « ${w.t} » (${lbl.toLowerCase()})`,`read/${w.id}/${S.sel}`);keep();rRead(id);notify('Note ajoutée')};
+  const rf=$('#rf');if(rf)rf.onsubmit=e=>{e.preventDefault();const v=$('#ri').value.trim();if(!v||!N[S.rep])return;N[S.rep].r.push({u:me(),by:myId(),t:v,d:Date.now()});log(`Réponse à ${N[S.rep].u} dans « ${w.t} »`,`read/${w.id}/${S.sel}`);S.rep=null;keep();rRead(id);notify('Réponse envoyée')};
+}
+
+/* Publier une œuvre, ou ajouter un chapitre / une planche */
+let D=null;
+const dw=()=>({t:D.t||'Ton titre',a:D.a||me()||'Auteur',g:D.kind==='bd'?'BD':D.g,fmt:D.fmt,cv:{p:D.p,m:D.m}});
+const shrink=f=>new Promise((ok,ko)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);ko()};i.onload=()=>{const k=Math.min(1,900/i.width,1400/i.height),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};i.src=u});
+function rWrite(id){
+  const w=id?wk(id):null;if(id&&!w)return nf('#v-write');if(w&&w.by!==myId()){location.hash='book/'+w.id;return}
+  if(!D||D.for!==(id||''))D={for:id||'',kind:w?w.kind:'prose',t:'',a:me(),g:'Romans',fmt:'',syn:'',p:0,m:'lines',st:'',tx:'',im:[]};
+  const bd=D.kind==='bd';
+  $('#v-write').innerHTML=`<div><h1>${w?`Ajouter ${bd?'une planche':'un chapitre'}`:'Publier une œuvre'}</h1>${w?`<div class="mut" style="margin-top:4px">à « ${esc(w.t)} » · ${secN(w).toLowerCase()} ${w.s.length+1}</div>`:''}</div><form id="wf" class="wf" novalidate>
+${w?'':`<div class="sg2" role="group" aria-label="Type d’œuvre"><button type="button" class="${bd?'':'on'}" data-act="kind" data-id="prose">Texte</button><button type="button" class="${bd?'on':''}" data-act="kind" data-id="bd">Bande dessinée</button></div>
+<div class="wg"><div class="col" style="gap:14px;flex:1;min-width:0"><label>Titre<input name="t" maxlength="80" value="${esc(D.t)}"></label><label>Auteur·e<input name="a" maxlength="60" value="${esc(D.a)}"></label>
+<div class="r2">${bd?'':`<label>Genre<select name="g">${GEN.slice(1,5).map(g=>`<option ${D.g===g?'selected':''}>${g}</option>`).join('')}</select></label>`}<label><span>Format <span class="mut">(facultatif)</span></span><input name="fmt" maxlength="30" placeholder="${bd?'Planche à planche':'Feuilleton, recueil…'}" value="${esc(D.fmt)}"></label></div>
+<label><span>Résumé <span class="mut">(facultatif)</span></span><textarea name="syn" rows="3" maxlength="400">${esc(D.syn)}</textarea></label></div>
+<div class="cvb"><div id="cvp" class="cf" style="width:132px;height:198px">${cover(dw())}</div></div></div>
+<div><div class="lab" style="margin-bottom:8px">Couverture</div><div class="sw">${PAL.map((p,i)=>`<button type="button" class="swc ${D.p===i?'on':''}" data-act="pal" data-id="${i}" style="background:${p[0]};border-color:${p[2]}" aria-label="Couleur ${i+1}"></button>`).join('')}</div><div class="pills" style="margin-top:10px">${Object.keys(MOT).map(m=>`<button type="button" class="pill ${D.m===m?'on':''}" data-act="mot" data-id="${m}">${MOTN[m]}</button>`).join('')}</div></div>`}
+<label><span>Titre ${bd?'de la planche':'du chapitre'} <span class="mut">(facultatif)</span></span><input name="st" maxlength="80" value="${esc(D.st)}"></label>
+${bd?`<label>Cases de la planche<input type="file" id="imf" accept="image/*" multiple></label><span class="mut" style="margin-top:-6px">Une image par case, dans l’ordre de lecture. Les images sont réduites pour tenir dans le navigateur.</span>${D.im.length?`<div class="thumbs">${D.im.map((s,i)=>`<div class="th"><img src="${s}" alt="Case ${i+1}"><button type="button" class="thx" data-act="rmimg" data-id="${i}" aria-label="Retirer la case ${i+1}">×</button></div>`).join('')}</div>`:''}`
+:`<label>Texte<textarea name="tx" rows="14" placeholder="Laisse une ligne vide entre deux paragraphes. Chaque paragraphe pourra être annoté par les lecteurs.">${esc(D.tx)}</textarea></label>`}
+<div style="display:flex;gap:8px;justify-content:flex-end">${w?`<button type="button" class="bo" data-href="book/${w.id}">Annuler</button>`:''}<button class="bi">${w?'Ajouter':'Publier'}</button></div></form>`;
+  const f=$('#wf'),sync=()=>{for(const k of ['t','a','g','fmt','syn','st','tx'])if(f.elements[k])D[k]=f.elements[k].value};
+  f.oninput=()=>{sync();const p=$('#cvp');if(p)p.innerHTML=cover(dw())};
+  const imf=$('#imf');if(imf)imf.onchange=async()=>{sync();const F=[...imf.files];notify('Préparation des images…');for(const x of F){try{D.im.push(await shrink(x))}catch(e){notify('Image illisible : '+x.name)}}rWrite(id)};
+  f.onsubmit=e=>{e.preventDefault();sync();let b;
+    if(bd){if(!D.im.length)return notify('Ajoute au moins une case');b=D.im.slice()}
+    else{b=D.tx.replace(/\r/g,'').split(/\n[ \t]*\n/).map(x=>x.replace(/^\n+|\s+$/g,'')).filter(x=>x.trim());if(!b.length)return notify('Écris au moins un paragraphe')}
+    const sec={t:D.st.trim(),b},now=Date.now();
+    if(w){w.s.push(sec);const i=w.s.length-1;S.posts.unshift({id:uid(),type:'pub',who:me(),by:myId(),w:w.id,sec:i,d:now});log(`${secN(w)} ${i+1} ajouté${bd?'e':''} à « ${w.t} »`,`read/${w.id}/${i}.0`);
+      if(!keep()){w.s.pop();S.posts.shift();S.act.shift();return}D=null;notify(`${secN(w)} ajouté${bd?'e':''}`);location.hash=`read/${w.id}/${i}.0`}
+    else{if(!D.t.trim())return notify('Donne un titre à ton œuvre');const nw={id:uid(),kind:D.kind,t:D.t.trim(),a:D.a.trim()||me(),by:myId(),g:bd?'BD':D.g,fmt:D.fmt.trim(),syn:D.syn.trim(),cv:{p:D.p,m:D.m},d:now,s:[sec]};
+      S.works.unshift(nw);S.posts.unshift({id:uid(),type:'pub',who:me(),by:myId(),w:nw.id,sec:0,d:now});log(`Publication de « ${nw.t} »`,`book/${nw.id}`);
+      if(!keep()){S.works.shift();S.posts.shift();S.act.shift();return}D=null;notify('Œuvre publiée');location.hash='book/'+nw.id}};
+}
+
+/* Cercles, activité, bibliothèque, profil */
+function rClubs(){const C=S.clubs.filter(k=>wk(k.w));
+  $('#v-clubs').innerHTML=`<div class="hr"><h1>Cercles de lecture</h1>${S.works.length?`<button class="bo" data-act="newclub">${S.edit?'Fermer':'Créer un cercle'}</button>`:''}</div>`+
+  (S.edit&&S.works.length?`<form id="cf" class="folio wf"><label>Nom du cercle<input name="n" required maxlength="50"></label><label>Œuvre lue<select name="w">${S.works.map(w=>`<option value="${w.id}">${esc(w.t)} · ${esc(w.a)}</option>`).join('')}</select></label><label><span>Prochain rendez-vous <span class="mut">(facultatif)</span></span><input name="next" maxlength="80" placeholder="Jeudi 20 h · chapitres 1 à 3"></label><label><span>Question de la semaine <span class="mut">(facultatif)</span></span><input name="q" maxlength="140"></label><div style="display:flex;justify-content:flex-end"><button class="bi">Créer le cercle</button></div></form>`:'')+
+  (C.length?C.map(k=>{const w=wk(k.w),j=S.joined[k.id],pc=prog(w);return `<div class="lc" style="align-items:flex-start">${cov(w,64,96)}<div class="col"><strong>${esc(k.n)}</strong><span class="mut">Lecture : <em>${esc(w.t)}</em> · créé par ${esc(k.who)}</span><div class="pt"><i style="width:${pc}%"></i></div><span class="mut">Ton avancement : ${pc} %${k.next?' · '+esc(k.next):''}</span>${k.q?`<div class="q">Question de la semaine : ${esc(k.q)}</div>`:''}<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="${j?'bo':'bi'}" data-act="join" data-id="${k.id}">${j?'Quitter':'Rejoindre'}</button><button class="bo" data-href="read/${w.id}">Ouvrir la lecture</button>${k.by===myId()?`<button class="bo" data-act="delclub" data-id="${k.id}">${S.arm===k.id?'Confirmer':'Supprimer'}</button>`:''}</div></div></div>`}).join(''):
+  S.edit?'':empty('Aucun cercle pour l’instant',S.works.length?'Crée un cercle autour d’une œuvre pour la lire à plusieurs, avec un rendez-vous et une question de la semaine.':'Un cercle se crée autour d’une œuvre du catalogue. Commence par publier une œuvre.',S.works.length?'<button class="bi" data-act="newclub">Créer un cercle</button>':'<button class="bi" data-href="write">Publier une œuvre</button>'));
+  const cf=$('#cf');if(cf)cf.onsubmit=e=>{e.preventDefault();const F=cf.elements,n=F.n.value.trim();if(!n)return notify('Donne un nom au cercle');const k={id:uid(),n,w:F.w.value,next:F.next.value.trim(),q:F.q.value.trim(),who:me(),by:myId(),d:Date.now()};S.clubs.unshift(k);S.joined[k.id]=1;S.edit=false;log(`Cercle « ${n} » créé`,'clubs');keep();render();notify('Cercle créé')}}
+function rActivity(){$('#v-activity').innerHTML='<h1>Activité</h1>'+(S.act.length?S.act.map(a=>`<button class="lc" style="text-align:left;width:100%" data-href="${esc(a.h)}"><span class="mono">${esc(ini(me()))}</span><div class="col"><span>${esc(a.t)}</span><span class="mut">${ago(a.d)}</span></div></button>`).join(''):empty('Rien pour l’instant','Tes publications, tes notes, tes réponses et tes cercles apparaîtront ici.'))}
+function rLibrary(){const T=[['cours','En cours'],['lire','À lire'],['lu','Lus']],L=S.works.filter(w=>S.shelf[w.id]===S.lt);
+  $('#v-library').innerHTML=`<h1>Bibliothèque</h1><div class="sg2">${T.map(([v,l])=>`<button class="${S.lt===v?'on':''}" data-act="lt" data-id="${v}">${l} (${S.works.filter(w=>S.shelf[w.id]===v).length})</button>`).join('')}</div>`+
+  (L.map(w=>`<div class="lc">${cov(w,56,84)}<div class="col"><strong>${esc(w.t)}</strong><span class="mut">${esc(w.a)}${w.fmt?' · '+esc(w.fmt):''}</span>${S.lt==='cours'?`<div class="pt"><i style="width:${prog(w)}%"></i></div><span class="mut">${secN(w)} ${(S.pos[w.id]||0)+1} sur ${w.s.length}</span>`:''}</div><button class="bo" data-href="${S.lt==='cours'?'read/'+w.id:'book/'+w.id}">${S.lt==='cours'?'Reprendre':'Ouvrir'}</button></div>`).join('')||`<p class="em">Rien ici pour l’instant. ${S.works.length?'Ajoute une œuvre depuis le catalogue.':'Le catalogue est encore vide.'}</p>`)}
+function rProfile(){if(!S.me)return;const id=myId(),mine=S.works.filter(w=>w.by===id),pile=S.works.filter(w=>S.shelf[w.id]),ex=S.posts.filter(p=>p.type==='quote'&&p.by===id),nt=Object.values(S.notes).flat().reduce((a,n)=>a+(n.by===id)+n.r.filter(r=>r.by===id).length,0),cl=S.clubs.filter(k=>S.joined[k.id]).length;
+  const grid=L=>`<div class="cg">${L.map(w=>`<button class="bt" data-href="book/${w.id}"><div class="cw">${cover(w)}</div><div><div class="btt">${esc(w.t)}</div><div class="mut">${esc(w.a)}</div></div></button>`).join('')}</div>`;
+  $('#v-profile').innerHTML=`<div style="display:flex;gap:18px;align-items:center"><span class="mono lg">${esc(ini(me()))}</span><div style="flex:1;min-width:0"><h1>${esc(me())}</h1>${S.me.bio?`<div style="color:var(--ink2);margin-top:4px">${esc(S.me.bio)}</div>`:''}<div class="mut" style="margin-top:4px">${pl(mine.length,'œuvre')} · ${pl(nt,'note')} · ${pl(cl,'cercle')} · ${pl(ex.length,'extrait')}</div></div><button class="bo" data-act="editme">${S.edit?'Fermer':'Modifier'}</button></div>`+
+  (S.edit?`<form id="pf" class="folio wf"><label>Nom affiché<input name="n" required maxlength="40" value="${esc(me())}"></label><label><span>Présentation <span class="mut">(facultatif)</span></span><textarea name="bio" rows="2" maxlength="160">${esc(S.me.bio||'')}</textarea></label><div style="display:flex;justify-content:flex-end"><button class="bi">Enregistrer</button></div></form>`:'')+
+  `<div class="lab">Mes œuvres</div>`+(mine.length?grid(mine):'<p class="em" style="margin:-12px 0 0">Tu n’as encore rien publié. <a href="#write" style="color:var(--v)">Publier une œuvre</a></p>')+
+  (pile.length?`<div class="lab">Ma bibliothèque</div>`+grid(pile):'')+
+  (ex.length?`<div class="lab">Mes extraits</div>`+ex.map(p=>`<div class="folio"><p class="fq" style="margin:0;font-size:18px">« ${esc(p.q).replace(/\n/g,'<br>')} »</p></div>`).join(''):'')+
+  `<div class="cd"><div class="lab" style="margin-bottom:6px">Données</div><p class="mut" style="margin:0 0 10px">Tout est enregistré dans ce navigateur uniquement.</p><button class="bo" data-act="wipe">${S.arm==='wipe'?'Confirmer : tout effacer':'Effacer toutes mes données'}</button></div>`;
+  const pf=$('#pf');if(pf)pf.onsubmit=e=>{e.preventDefault();const n=pf.elements.n.value.trim();if(!n)return notify('Le nom ne peut pas être vide');S.me.n=n;S.me.bio=pf.elements.bio.value.trim();
+    S.posts.forEach(p=>{if(p.by===id)p.who=n});S.clubs.forEach(k=>{if(k.by===id)k.who=n});Object.values(S.notes).flat().forEach(x=>{if(x.by===id)x.u=n;x.r.forEach(r=>{if(r.by===id)r.u=n})});
+    S.edit=false;keep();render();notify('Profil mis à jour')}}
+function rSide(){if(!S.me){$('#side').innerHTML='';return}const j=S.clubs.find(k=>S.joined[k.id]&&wk(k.w));
+  $('#side').innerHTML=`<div class="sr"><div style="display:flex;align-items:center;gap:10px"><span class="mono">${esc(ini(me()))}</span><div><div style="font-weight:600;font-size:13.5px">${esc(me())}</div><div class="mut">${pl(S.works.filter(w=>w.by===myId()).length,'œuvre')} · ${pl(S.works.filter(w=>S.shelf[w.id]).length,'lecture')}</div></div></div><button class="fl" data-href="profile">Profil</button></div>${j?`<div class="cd"><div class="lab" style="margin-bottom:6px">Prochain rendez-vous</div><strong>${esc(j.n)}</strong>${j.next?`<div class="mut">${esc(j.next)}</div>`:''}${j.q?`<div class="q">${esc(j.q)}</div>`:''}</div>`:''}<div class="cd"><div class="lab" style="margin-bottom:6px">Sur Libris</div><div style="font-size:13px;color:var(--ink2)">Publie des romans en feuilleton, des planches de BD, des poèmes, des lettres ou des nouvelles. Les lecteurs annotent chaque paragraphe et chaque case.</div><button class="bi" style="margin-top:12px;width:100%" data-href="write">Publier une œuvre</button></div>`}
+
+/* Routage */
+const ROUTES={feed:rFeed,explore:rExplore,book:rBook,read:rRead,write:rWrite,clubs:rClubs,activity:rActivity,library:rLibrary,profile:rProfile};
+const ob=$('#ob'),dlg=$('#dlg');
 function render(){
-  let h=location.hash.slice(1)||'feed';if(ALIAS[h])h=ALIAS[h];
-  const [v0,a1,a2]=h.split('/'),v=VIEWS.includes(v0)?v0:'feed',fresh=location.hash!==S.lh;S.lh=location.hash;
+  if(!S.me&&!ob.open)ob.showModal();
+  const h=location.hash.slice(1)||'feed',[v0,a1,a2]=h.split('/'),v=VIEWS.includes(v0)?v0:'feed',fresh=location.hash!==S.lh;S.lh=location.hash;
   $$('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
-  const act=v==='read'?(a1==='ardoises'?'bd':''):v==='book'?'explore':v;
+  const act=v==='book'||v==='read'?'explore':v;
   $$('.ni[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===act));
   document.body.classList.toggle('focus',!!S.focus&&v==='read');
   ROUTES[v](a1,fresh?a2:undefined);rSide();
-  const d=$('#dotb');if(d)d.style.display=S.unread?'block':'none';
 }
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{S.edit=false;S.arm='';S.rep=null;render();scrollTo(0,0)});
 
-const dlg=$('#dlg');
+/* Actions */
+const arm=(id,f)=>{if(S.arm===id){S.arm='';f()}else S.arm=id};
+function openDlg(){$('#cw').innerHTML='<option value="">Aucune œuvre</option>'+S.works.map(w=>`<option value="${w.id}">${esc(w.t)} · ${esc(w.a)}</option>`).join('');dlg.showModal();$('#cx').focus()}
+function quote(q,wid,sel){S.posts.unshift({id:uid(),type:'quote',who:me(),by:myId(),q,w:wid||'',sel:wid?sel||'0.0':'',d:Date.now()});log(wid?`Extrait partagé de « ${wk(wid).t} »`:'Extrait partagé','feed')}
+const A={
+  like:id=>S.liked[id]=!S.liked[id],
+  keep:id=>{S.shelf[id]?delete S.shelf[id]:S.shelf[id]='lire';notify(S.shelf[id]?'Ajouté à « À lire »':'Retiré de ta bibliothèque')},
+  follow:id=>S.follow[id]=!S.follow[id],
+  join:id=>{S.joined[id]=!S.joined[id];notify(S.joined[id]?'Cercle rejoint':'Cercle quitté')},
+  shelf:(id,a)=>{const v=a.dataset.val;S.shelf[id]===v?delete S.shelf[id]:S.shelf[id]=v},
+  genre:id=>S.g=id,lt:id=>S.lt=id,
+  fs:id=>S.fs=Math.max(0,Math.min(3,S.fs+ +id)),focus:()=>S.focus=!S.focus,
+  panel:id=>{S.sel=id;S.rep=null},reply:id=>S.rep=+id,
+  author:id=>{S.q=id;S.g='Tout';location.hash='explore'},
+  dlg:()=>openDlg(),
+  share:()=>{const w=wk(S.selB);if(!w)return;const [c,k]=S.sel.split('.').map(Number),t=w.s[c]?.b[k];if(!t)return;quote(t.length>600?t.slice(0,600)+'…':t,w.id,S.sel);notify('Passage partagé dans le fil')},
+  kind:id=>{D.kind=id},pal:id=>{D.p=+id},mot:id=>{D.m=id},rmimg:id=>D.im.splice(+id,1),
+  newclub:()=>S.edit=!S.edit,editme:()=>S.edit=!S.edit,
+  delpost:id=>arm(id,()=>{S.posts=S.posts.filter(p=>p.id!==id);notify('Extrait retiré')}),
+  delclub:id=>arm(id,()=>{S.clubs=S.clubs.filter(k=>k.id!==id);delete S.joined[id];notify('Cercle supprimé')}),
+  delwork:id=>arm(id,()=>{const w=wk(id);S.works=S.works.filter(x=>x.id!==id);S.posts=S.posts.filter(p=>p.w!==id);S.clubs=S.clubs.filter(k=>k.w!==id);Object.keys(S.notes).forEach(k=>{if(k.startsWith(id+':'))delete S.notes[k]});delete S.shelf[id];delete S.pos[id];log(`« ${w.t} » supprimé`,'explore');notify('Œuvre supprimée');location.hash='explore'}),
+  wipe:()=>arm('wipe',()=>{WIPED=true;try{localStorage.removeItem(LSK)}catch(e){}location.hash='';location.reload()})
+};
 document.addEventListener('click',e=>{
   if(e.target===dlg){dlg.close();return}
-  const h=e.target.closest('[data-href]');if(h){e.preventDefault();if(dlg.open)dlg.close();location.hash=h.dataset.href;return}
+  const h=e.target.closest('[data-href]');if(h){e.preventDefault();if(dlg.open)dlg.close();if(location.hash==='#'+h.dataset.href)render();else location.hash=h.dataset.href;return}
   const a=e.target.closest('[data-act]');
-  if(a){const id=a.dataset.id;
-    ({like:()=>S.liked[id]=!S.liked[id],save:()=>{S.saved[id]=!S.saved[id];notify(S.saved[id]?'Ajouté à ta pile':'Retiré de ta pile')},follow:()=>S.follow[id]=!S.follow[id],join:()=>{S.joined[id]=!S.joined[id];notify(S.joined[id]?'Cercle rejoint':'Cercle quitté')},
-    shelf:()=>{const v=a.dataset.val;S.shelf[id]===v?delete S.shelf[id]:S.shelf[id]=v},genre:()=>S.g=id,lt:()=>S.lt=id,
-    fs:()=>S.fs=Math.max(0,Math.min(3,S.fs+ +id)),focus:()=>S.focus=!S.focus,panel:()=>S.sel=id,reply:()=>S.rep=+id,
-    pl:()=>{S.sel=PLN[PLN.indexOf(S.pl)+ +id]+'.1';S.rep=null}})[a.dataset.act]();
-    keep();render();return}
-  const m=e.target.closest('mark[data-p]');if(m){S.sel=m.dataset.p;S.rep=null;keep();render()}
+  if(a&&A[a.dataset.act]){const n=a.dataset.act;if(!/^del|^wipe/.test(n))S.arm='';A[n](a.dataset.id,a);if(!WIPED){keep();render()}return}
+  const m=e.target.closest('.pa[data-p]');if(m){S.sel=m.dataset.p;S.rep=null;keep();render()}
 });
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('mark[data-p]')){e.preventDefault();S.sel=e.target.dataset.p;S.rep=null;keep();render()}});
-$('#openDlg').onclick=$('#openDlgM').onclick=()=>dlg.showModal();
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pa[data-p]')){e.preventDefault();S.sel=e.target.dataset.p;S.rep=null;keep();render()}});
 $('#cl').onclick=()=>dlg.close();
 $('#pub').onclick=()=>{const v=$('#cx').value.trim();if(!v){notify('Écris quelque chose d’abord');return}
-  S.posts.unshift({id:'u'+Date.now(),who:ME,ini:'KM',sub:'À l’instant',type:'quote',q:v,book:'',likes:0,cap:''});keep();$('#cx').value='';dlg.close();
+  quote(v,$('#cw').value);keep();$('#cx').value='';dlg.close();
   if(location.hash==='#feed'||!location.hash)render();else location.hash='feed';notify('Extrait publié')};
+ob.addEventListener('cancel',e=>e.preventDefault());
+$('#obf').onsubmit=e=>{e.preventDefault();const n=$('#obn').value.trim();if(!n)return;S.me={id:uid(),n,bio:''};keep();ob.close();render();notify('Bienvenue sur Libris, '+n)};
 render();
